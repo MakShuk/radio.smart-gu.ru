@@ -1,0 +1,38 @@
+services:
+  backend_reboot:
+    build:
+      context: ./backend  # или другой путь, если код отличается
+      dockerfile: Dockerfile
+      args:
+        - NODE_ENV=production
+        - BACKEND_PORT=5690
+    environment:
+      - NODE_ENV=production
+      - BACKEND_PORT=5690
+      - TZ=Europe/Moscow
+      - COOKIE_SECURE=true
+      - ALLOWED_ORIGINS=https://reboot.smart-gu.ru
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  frontend_reboot:
+    build:
+      context: ./frontend  # или другой путь, если код отличается
+      dockerfile: Dockerfile
+      args:
+        - NODE_ENV=production
+        - INTERNAL_API_URL=http://backend_reboot:5690
+        - NEXT_PUBLIC_API_URL=https://reboot.smart-gu.ru
+    environment:
+      - NODE_ENV=production
+      - TZ=Europe/Moscow
+      - INTERNAL_API_URL=http://backend_reboot:5690
+    networks:
+      - app_network
+    restart: unless-stopped
+
+networks:
+  app_network:
+    driver: bridge
+    name: starter_template_network

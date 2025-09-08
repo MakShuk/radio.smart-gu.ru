@@ -1,0 +1,76 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Users (Пользователи)
+model User {
+  id        Int   @id @default(autoincrement())
+  email     String   @unique
+  username  String   @unique
+  name      String?
+  avatar    String?
+  bio       String?
+  role      UserRole @default(USER)
+  passwordHash String
+  // Блокировка аккаунта
+  isBlocked  Boolean @default(false)
+  
+  // Подтверждение email
+  isVerified Boolean @default(false)
+  
+  // Дата последнего входа
+  lastLoginAt DateTime?
+  
+  // JSONB поле для социальных сетей
+  socialLinks Json?
+  
+  // Дополнительные настройки пользователя
+  settings    Json?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+    // Relations
+  refreshTokens RefreshToken[]
+  @@map("users")
+}
+
+
+// RefreshTokens (Токены обновления)
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Indexes
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([userId, expiresAt])
+}
+
+// Перечисления
+
+// Роли пользователей
+// USER - Обычный пользователь
+// MODERATOR - Модератор
+// ADMIN - Администратор
+// SUPER_ADMIN - Супер-администратор
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+

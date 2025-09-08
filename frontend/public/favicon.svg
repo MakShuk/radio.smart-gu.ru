@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="512"
+   height="512"
+   viewBox="0 0 512 512"
+   version="1.1"
+   id="svg33"
+   sodipodi:docname="faficon.svg"
+   inkscape:version="1.4.2 (f4327f4, 2025-05-13)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="0.5"
+     inkscape:cx="-1525"
+     inkscape:cy="-193"
+     inkscape:window-width="3440"
+     inkscape:window-height="1406"
+     inkscape:window-x="-11"
+     inkscape:window-y="1285"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg33"
+     showgrid="true">
+    <inkscape:grid
+       id="grid12"
+       units="px"
+       originx="0"
+       originy="0"
+       spacingx="1"
+       spacingy="1"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="5"
+       enabled="true"
+       visible="true" />
+  </sodipodi:namedview>
+  <path
+     fill="#da5038"
+     d="M 73.054642,125.90983 C 144.85568,24.5323 282.01061,4.1015732 383.6856,73.166565 l 3.12016,1.757058 20.69859,16.52068 C 455.7033,141.63077 478.64552,188.84088 476.8786,257.84283 471.80638,455.91764 230.84713,551.86445 93.889177,405.32343 50.622619,359.02732 33.546453,310.15078 35.114414,246.9991 36.839958,197.53556 46.797271,167.60844 73.054642,125.90983 Z"
+     id="path1"
+     sodipodi:nodetypes="cccccccc"
+     style="mix-blend-mode:normal;stroke-width:2.16678;stroke-dasharray:none;paint-order:stroke fill markers" />
+  <defs
+     id="defs2">
+    <linearGradient
+       id="gradient_0"
+       gradientUnits="userSpaceOnUse"
+       x1="510.41351"
+       y1="389.99442"
+       x2="510.52496"
+       y2="515.21228"
+       gradientTransform="translate(-196.11311,-372.48329)">
+      <stop
+         offset="0"
+         stop-color="#E66A49"
+         id="stop1" />
+      <stop
+         offset="1"
+         stop-color="#B97467"
+         id="stop2" />
+    </linearGradient>
+  </defs>
+  <path
+     fill="#1a7a93"
+     d="m 243.30363,274.48129 c 10.50356,-2.95874 47.69541,-19.95906 58.01516,-17.66035 18.57016,-2.58723 29.42796,1.71479 48.21556,1.2532 21.62145,0.3762 42.74294,0.65085 64.35318,2.06099 20.02068,3.72041 41.63092,3.08113 61.43638,6.47148 l 0.93491,-0.31621 c -0.23988,4.0089 0.81382,8.14015 0.006,12.02902 -7.83565,45.60266 -18.63068,74.02268 -46.57221,111.18751 C 334.06449,516.69773 124.96888,500.7727 60.153308,359.5771 84.68931,353.19563 127.11378,336.77274 151.32469,326.78626 l 18.54547,-11.67589 4.69019,-2.71876 9.12926,-3.66039 c 16.98386,-12.98022 29.30248,-18.43845 59.61368,-34.24993 z"
+     id="path3"
+     sodipodi:nodetypes="ccccccccccccccc"
+     style="stroke-width:2.27473" />
+  <defs
+     id="defs4">
+    <linearGradient
+       id="gradient_1"
+       gradientUnits="userSpaceOnUse"
+       x1="575.84204"
+       y1="487.616"
+       x2="567.20703"
+       y2="512.80518">
+      <stop
+         offset="0"
+         stop-color="#7A8C8F"
+         id="stop3" />
+      <stop
+         offset="1"
+         stop-color="#92A9AD"
+         id="stop4" />
+    </linearGradient>
+  </defs>
+  <defs
+     id="defs8">
+    <linearGradient
+       id="gradient_2"
+       gradientUnits="userSpaceOnUse"
+       x1="575.04193"
+       y1="488.89792"
+       x2="572.56415"
+       y2="501.21786">
+      <stop
+         offset="0"
+         stop-color="#00638F"
+         id="stop7" />
+      <stop
+         offset="1"
+         stop-color="#4999A6"
+         id="stop8" />
+    </linearGradient>
+  </defs>
+  <defs
+     id="defs11">
+    <linearGradient
+       id="gradient_3"
+       gradientUnits="userSpaceOnUse"
+       x1="439.64551"
+       y1="506.43829"
+       x2="430.72955"
+       y2="533.99579">
+      <stop
+         offset="0"
+         stop-color="#987572"
+         id="stop10" />
+      <stop
+         offset="1"
+         stop-color="#5B7E8A"
+         id="stop11" />
+    </linearGradient>
+  </defs>
+  <defs
+     id="defs14">
+    <linearGradient
+       id="gradient_4"
+       gradientUnits="userSpaceOnUse"
+       x1="532.86853"
+       y1="486.78076"
+       x2="518.07825"
+       y2="493.06329">
+      <stop
+         offset="0"
+         stop-color="#EA9472"
+         id="stop13" />
+      <stop
+         offset="1"
+         stop-color="#F9BF9B"
+         id="stop14" />
+    </linearGradient>
+  </defs>
+  <path
+     d="m 293.34356,510.26202 c 0.006,0.009 0.012,0.0181 0.0176,0.0274 -0.002,-0.006 -0.006,-0.0132 -0.008,-0.0195 v -0.002 h -0.002 v -0.002 c -4.7e-4,-2.4e-4 -0.005,-0.003 -0.006,-0.004 z"
+     id="path72" />
+</svg>

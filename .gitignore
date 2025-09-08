@@ -1,0 +1,110 @@
+# === ОБЩИЕ ФАЙЛЫ ===
+
+# Node modules (во всех папках)
+node_modules/
+*/node_modules/
+**/node_modules/
+
+# Логи
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Переменные окружения
+.env
+.env.*
+.env*.local
+
+# Временные файлы
+.temp/
+.tmp/
+*.pid
+*.seed
+*.pid.lock
+
+# Diagnostic reports
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# OS
+.DS_Store
+
+# IDEs и редакторы
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# npmrc
+.npmrc
+
+# === BACKEND (NestJS) ===
+
+# Скомпилированные файлы backend
+backend/dist/
+backend/build/
+backend/.tsbuildinfo
+
+# Тесты backend
+backend/coverage/
+backend/.nyc_output/
+
+# База данных (SQLite для разработки)
+backend/prisma/dev.db*
+backend/prisma/test.db*
+backend/prisma/*.db
+backend/prisma/*.db-journal
+
+# Переменные окружения backend
+backend/.env
+backend/.env.*
+backend/envs/.env*
+
+# === FRONTEND ===
+# (frontend имеет свой .gitignore файл)
+
+# Общие файлы сборки для frontend на случай если что-то попадет в корень
+frontend/dist/
+frontend/build/
+
+# === ДОПОЛНИТЕЛЬНЫЕ ФАЙЛЫ ===
+
+# Сертификаты
+*.pem
+
+# npm
+/.pnp
+.pnp.js
+
+# Docker
+.dockerignore
+
+# Рабочие файлы
+.roo
+
+# Backup files
+*.bak
+*.swp
+*.swo
+
+# Runtime data
+pids/
+
+# MinIO data
+minI-o/data/
+deploy/nginx/ssl/smart-gu.ru.crt
+deploy/nginx/ssl/smart-gu.ru.key
+.qoder/rules/answer .md
