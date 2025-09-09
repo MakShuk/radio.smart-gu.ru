@@ -1,0 +1,7 @@
+{
+    "files.exclude": {
+        "frontend/.next": true,
+        "frontend/node_modules": true,
+        ".vscode": true
+    }
+}

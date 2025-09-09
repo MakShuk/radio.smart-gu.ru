@@ -1,6 +1,9 @@
+import "antd/dist/reset.css";
 import "@/styles/globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AudioProvider } from "@/contexts/AudioContext";
+import AntdProvider from "./antd-provider";
 
 export const metadata: Metadata = {
   title: "App",
@@ -17,7 +20,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        <AntdProvider>
+          <AudioProvider>{children}</AudioProvider>
+        </AntdProvider>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,203 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+export type AudioSource = {
+  url: string;
+  mimeType?: string;
+  title?: string;
+  artworkUrl?: string;
+};
+
+type AudioContextValue = {
+  audioElementRef: React.RefObject<HTMLAudioElement>;
+  source: AudioSource | null;
+  setSource: (source: AudioSource | null) => void;
+  isPlaying: boolean;
+  play: () => Promise<void>;
+  pause: () => void;
+  togglePlay: () => Promise<void>;
+  currentTime: number;
+  duration: number | null;
+  seekTo: (timeSeconds: number) => void;
+  volume: number; // 0..1
+  setVolume: (volume: number) => void;
+  muted: boolean;
+  toggleMute: () => void;
+};
+
+const InternalAudioContext = createContext<AudioContextValue | undefined>(
+  undefined
+);
+
+const VOLUME_STORAGE_KEY = "audio.volume";
+const MUTED_STORAGE_KEY = "audio.muted";
+
+export function AudioProvider({ children }: { children: React.ReactNode }) {
+  const audioElementRef = useRef<HTMLAudioElement>(null);
+  const [source, setSource] = useState<AudioSource | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState<number | null>(null);
+  const [volume, setVolumeState] = useState<number>(() => {
+    const stored =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem(VOLUME_STORAGE_KEY)
+        : null;
+    const parsed = stored ? parseFloat(stored) : 0.8;
+    return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0.8;
+  });
+  const [muted, setMuted] = useState<boolean>(() => {
+    const stored =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem(MUTED_STORAGE_KEY)
+        : null;
+    return stored === "true";
+  });
+
+  useEffect(() => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+    audio.volume = volume;
+  }, [volume]);
+
+  useEffect(() => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+    audio.muted = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    const onTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const onLoadedMetadata = () =>
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : null);
+    const onEnded = () => setIsPlaying(false);
+
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("timeupdate", onTimeUpdate);
+    audio.addEventListener("loadedmetadata", onLoadedMetadata);
+    audio.addEventListener("ended", onEnded);
+
+    return () => {
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("timeupdate", onTimeUpdate);
+      audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+      audio.removeEventListener("ended", onEnded);
+    };
+  }, []);
+
+  const play = useCallback(async () => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+    try {
+      await audio.play();
+    } catch {
+      // Блокируем ошибки автоплея
+    }
+  }, []);
+
+  const pause = useCallback(() => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+    audio.pause();
+  }, []);
+
+  const togglePlay = useCallback(async () => {
+    if (isPlaying) {
+      pause();
+    } else {
+      await play();
+    }
+  }, [isPlaying, pause, play]);
+
+  const seekTo = useCallback((timeSeconds: number) => {
+    const audio = audioElementRef.current;
+    if (!audio) return;
+    audio.currentTime = Math.max(0, timeSeconds);
+    setCurrentTime(audio.currentTime);
+  }, []);
+
+  const setVolumeSafe = useCallback((v: number) => {
+    const normalized = Math.min(1, Math.max(0, v));
+    setVolumeState(normalized);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(VOLUME_STORAGE_KEY, String(normalized));
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(MUTED_STORAGE_KEY, String(next));
+      }
+      return next;
+    });
+  }, []);
+
+  const contextValue = useMemo<AudioContextValue>(() => {
+    return {
+      audioElementRef,
+      source,
+      setSource,
+      isPlaying,
+      play,
+      pause,
+      togglePlay,
+      currentTime,
+      duration,
+      seekTo,
+      volume,
+      setVolume: setVolumeSafe,
+      muted,
+      toggleMute,
+    };
+  }, [
+    source,
+    isPlaying,
+    play,
+    pause,
+    togglePlay,
+    currentTime,
+    duration,
+    seekTo,
+    volume,
+    setVolumeSafe,
+    muted,
+    toggleMute,
+  ]);
+
+  const src = source?.url ?? undefined;
+
+  return (
+    <InternalAudioContext.Provider value={contextValue}>
+      {children}
+      <audio ref={audioElementRef} src={src} preload="auto" crossOrigin="anonymous" />
+    </InternalAudioContext.Provider>
+  );
+}
+
+export function useAudioContext(): AudioContextValue {
+  const ctx = useContext(InternalAudioContext);
+  if (!ctx) {
+    throw new Error("useAudioContext must be used within an AudioProvider");
+  }
+  return ctx;
+}
+
+
