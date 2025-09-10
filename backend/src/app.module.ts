@@ -13,6 +13,7 @@ import { JwtCookieMiddleware } from './auth/jwt-cookie.middleware';
 import { AllExceptionsFilter } from './filters/all-exceptions.filter';
 import { PrismaExceptionFilter } from './filters/prisma-exception.filter';
 import { UsersModule } from './users/users.module';
+import { HlsModule } from './hls/hls.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     }),
     AuthModule,
     UsersModule,
+    HlsModule,
   ],
   controllers: [],
   providers: [

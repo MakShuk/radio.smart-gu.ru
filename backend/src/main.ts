@@ -31,6 +31,7 @@ async function bootstrap(): Promise<void> {
       { path: 'users', method: RequestMethod.POST },
       { path: 'users/me', method: RequestMethod.GET },
       { path: 'feedback', method: RequestMethod.POST },
+      { path: 'hls/(.*)', method: RequestMethod.ALL },
     ],
   });
 

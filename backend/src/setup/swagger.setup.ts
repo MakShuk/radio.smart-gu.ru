@@ -28,6 +28,7 @@ export function setupSwagger(app: INestApplication): void {
       .addTag('Admin: Articles')
       .addTag('Admin: Taxonomy')
       .addTag('Admin: Media')
+      .addTag('HLS')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);

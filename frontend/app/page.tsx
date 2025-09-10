@@ -1,4 +1,3 @@
-
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -52,14 +51,31 @@ export default function Home() {
     <main className="min-h-screen p-6">
       <Row justify="center" gutter={[24, 24]}>
         <Col xs={24} md={20} lg={16}>
-          <Card>
+          <Card variant="borderless" style={{ boxShadow: "none", borderRadius: 0, background: "transparent" }}>
             <Title level={2} style={{ marginBottom: 0 }}>
               Главная страница
             </Title>
             <Paragraph type="secondary" style={{ marginTop: 8 }}>
-              Добро пожаловать! Это стартовый экран приложения.
+              Добро пожаловать!
             </Paragraph>
             <Row gutter={[16, 16]}>
+              <Col xs={24} sm={12}>
+                <Card
+                  size="small"
+                  variant="borderless"
+                  style={{ boxShadow: "none", borderRadius: 0, background: "transparent" }}
+                  styles={{ body: { padding: 8, textAlign: "center" } }}
+                >
+                  <Image
+                    src="/full-logo.png"
+                    alt="AI Radio Logo"
+                    width={800}
+                    height={800}
+                    style={{ width: "100%", height: "auto" }}
+                    priority
+                  />
+                </Card>
+              </Col>
               <Col xs={24} sm={12}>
                 <Card size="small" title="Онлайн Радио — Плеер" variant="outlined">
                   <Space direction="vertical" style={{ width: "100%" }} size="middle">
@@ -112,22 +128,6 @@ export default function Home() {
                       {source?.title ? <Tag color="blue">{source.title}</Tag> : null}
                     </Space>
                   </Space>
-                </Card>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Card
-                  size="small"
-                  variant="outlined"
-                  styles={{ body: { padding: 8, textAlign: "center" } }}
-                >
-                  <Image
-                    src="/full-logo.png"
-                    alt="AI Radio Logo"
-                    width={800}
-                    height={800}
-                    style={{ width: "100%", height: "auto" }}
-                    priority
-                  />
                 </Card>
               </Col>
             </Row>
