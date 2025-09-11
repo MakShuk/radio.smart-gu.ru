@@ -17,6 +17,9 @@ export class TranscodeService implements OnModuleDestroy {
   private readonly logger = new Logger(TranscodeService.name);
   private readonly outputRoot: string;
   private readonly segmentDurationSec: number;
+  private readonly hlsListSize: number;
+  private readonly hlsDeleteThreshold: number;
+  private readonly hlsDeleteSegments: boolean;
   private readonly bitrates: Bitrate[] = [64, 128, 192];
   private readonly ffmpegPath: string;
 
@@ -28,6 +31,12 @@ export class TranscodeService implements OnModuleDestroy {
       ? (path.isAbsolute(configuredOutput) ? configuredOutput : path.resolve(process.cwd(), configuredOutput))
       : path.resolve(process.cwd(), 'storage', 'hls');
     this.segmentDurationSec = Number(this.configService.get<string>('HLS_SEGMENT_DURATION') || 1);
+    this.hlsListSize = Number(this.configService.get<string>('HLS_LIST_SIZE') || 30);
+    this.hlsDeleteThreshold = Number(this.configService.get<string>('HLS_DELETE_THRESHOLD') || 1);
+    const deleteCfg = this.configService.get<string>('HLS_DELETE_SEGMENTS');
+    this.hlsDeleteSegments = deleteCfg !== undefined
+      ? ['1', 'true', 'yes', 'on'].includes(String(deleteCfg).toLowerCase())
+      : true;
     this.ffmpegPath = this.configService.get<string>('FFMPEG_PATH') || 'ffmpeg';
 
     if (!fs.existsSync(this.outputRoot)) {
@@ -47,6 +56,9 @@ export class TranscodeService implements OnModuleDestroy {
   }
 
   private spawnFfmpegForBitrate(input: string, bitrate: Bitrate, outDir: string): void {
+    const hlsFlagsBase = 'independent_segments+append_list+split_by_time+temp_file';
+    const hlsFlags = this.hlsDeleteSegments ? `${hlsFlagsBase}+delete_segments` : hlsFlagsBase;
+
     const args = [
       '-nostdin',
       '-re',
@@ -59,8 +71,9 @@ export class TranscodeService implements OnModuleDestroy {
       '-ac', '2',
       '-f', 'hls',
       '-hls_time', `${this.segmentDurationSec}`,
-      '-hls_list_size', '0',
-      '-hls_flags', 'independent_segments+append_list+split_by_time+temp_file',
+      '-hls_list_size', `${this.hlsListSize}`,
+      '-hls_flags', hlsFlags,
+      ...(this.hlsDeleteSegments && this.hlsDeleteThreshold > 0 ? ['-hls_delete_threshold', `${this.hlsDeleteThreshold}`] : []),
       '-hls_segment_type', 'fmp4',
       '-hls_fmp4_init_filename', 'init.m4s',
       '-hls_segment_filename', path.join(outDir, 'seg-%d.m4s'),

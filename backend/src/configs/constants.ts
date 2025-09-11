@@ -16,6 +16,9 @@ export const ENV_VALUES = {
     HLS_OUTPUT_DIR: 'storage/hls',
     HLS_SEGMENT_DURATION: 1,
     HLS_PART_DURATION: 0.333,
+    HLS_LIST_SIZE: 30,
+    HLS_DELETE_THRESHOLD: 1,
+    HLS_DELETE_SEGMENTS: true,
     AUDIO_SOURCE: 'audio/input.mp3',
   },
 } as const;

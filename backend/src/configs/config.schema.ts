@@ -100,6 +100,19 @@ export const configValidationSchema = Joi.object({
     .positive()
     .default(ENV_VALUES.DEFAULT_VALUES.HLS_PART_DURATION)
     .description('LL-HLS part duration in seconds'),
+  HLS_LIST_SIZE: Joi.number()
+    .integer()
+    .min(1)
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_LIST_SIZE)
+    .description('Maximum number of segments to keep in HLS playlist (rolling window)'),
+  HLS_DELETE_THRESHOLD: Joi.number()
+    .integer()
+    .min(1)
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_DELETE_THRESHOLD)
+    .description('How far behind playlist size segments can be before deletion starts'),
+  HLS_DELETE_SEGMENTS: Joi.boolean()
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_DELETE_SEGMENTS)
+    .description('Enable ffmpeg to delete old segments automatically'),
   AUDIO_SOURCE: Joi.string()
     .default(ENV_VALUES.DEFAULT_VALUES.AUDIO_SOURCE)
     .description('Default audio source (file path or URL)')
