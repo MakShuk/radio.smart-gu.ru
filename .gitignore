@@ -108,3 +108,6 @@ minI-o/data/
 deploy/nginx/ssl/smart-gu.ru.crt
 deploy/nginx/ssl/smart-gu.ru.key
 .qoder/rules/answer .md
+backend/audio/input.mp3
+init_64.m4s
+seg1_64.m4s

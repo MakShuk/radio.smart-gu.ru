@@ -33,7 +33,8 @@ export class TranscodeService implements OnModuleDestroy {
   }
 
   async ensureStarted(sourceUri?: string): Promise<void> {
-    const input = sourceUri || this.configService.get<string>('AUDIO_SOURCE') || path.resolve(process.cwd(), 'audio', 'input.mp3');
+    const configuredSource = sourceUri ?? this.configService.get<string>('AUDIO_SOURCE');
+    const input = this.normalizeSource(configuredSource);
     for (const br of this.bitrates) {
       if (this.processes.has(br)) continue;
       const dir = path.join(this.outputRoot, String(br));
@@ -64,7 +65,27 @@ export class TranscodeService implements OnModuleDestroy {
     ];
 
     const child = spawn(this.ffmpegPath, args, { stdio: 'pipe' });
-    this.logger.log(`Spawned ffmpeg for ${bitrate} kbps, pid=${child.pid}`);
+
+    // Лог PID только после успешного запуска процесса
+    child.once('spawn', () => {
+      this.logger.log(`Spawned ffmpeg for ${bitrate} kbps, pid=${child.pid}`);
+      this.processes.set(bitrate, { bitrate, process: child, startedAt: Date.now() });
+    });
+
+    // Корректная обработка ошибок (в т.ч. ENOENT при отсутствии бинарника ffmpeg)
+    child.once('error', (err: NodeJS.ErrnoException) => {
+      const code = (err && (err as NodeJS.ErrnoException).code) || 'UNKNOWN';
+      this.logger.error(`ffmpeg error for ${bitrate} kbps: ${code} ${err?.message ?? ''}`.trim());
+      this.processes.delete(bitrate);
+      if (code === 'ENOENT') {
+        this.logger.error(
+          'ffmpeg не найден. Установите ffmpeg и/или задайте переменную окружения FFMPEG_PATH с полным путем до бинарника.',
+        );
+        // Нет смысла немедленно перезапускать, пока не будет установлен ffmpeg
+        return;
+      }
+      setTimeout(() => this.spawnFfmpegForBitrate(input, bitrate, outDir), 5000);
+    });
 
     child.stderr.setEncoding('utf-8');
     child.stderr.on('data', (data: string) => {
@@ -77,8 +98,21 @@ export class TranscodeService implements OnModuleDestroy {
       // Простейший перезапуск с задержкой
       setTimeout(() => this.spawnFfmpegForBitrate(input, bitrate, outDir), 2000);
     });
+  }
 
-    this.processes.set(bitrate, { bitrate, process: child, startedAt: Date.now() });
+  private normalizeSource(source: string | undefined): string {
+    if (!source) {
+      return path.resolve(process.cwd(), 'audio', 'input.mp3');
+    }
+    try {
+      // Если это валидный URL — возвращаем как есть
+      // eslint-disable-next-line no-new
+      new URL(source);
+      return source;
+    } catch {
+      // Иначе трактуем как путь к файлу
+      return path.isAbsolute(source) ? source : path.resolve(process.cwd(), source);
+    }
   }
 
   getInitSegmentPath(bitrate: Bitrate): string {

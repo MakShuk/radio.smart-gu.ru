@@ -54,8 +54,8 @@ ENV ENABLE_REQUEST_LOGGING=$ENABLE_REQUEST_LOGGING
 # Копируем файлы зависимостей
 COPY package*.json ./
 
-# Устанавливаем только production зависимости
-RUN npm ci --only=production
+# Устанавливаем только production зависимости и ffmpeg
+RUN apk add --no-cache ffmpeg && npm ci --only=production
 
 # Копируем собранное приложение из этапа сборки
 COPY --from=builder /app/dist ./dist
