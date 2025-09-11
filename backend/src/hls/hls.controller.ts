@@ -2,6 +2,7 @@ import { Controller, Get, Header, HttpCode, Param, Res } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
+import * as fs from 'fs';
 
 import { Public } from '../decorators/custom.decorator';
 import { HlsService } from './hls.service';
@@ -88,6 +89,9 @@ export class HlsController {
     const bitrate = Number(br) as HlsBitrate;
     await this.transcodeService.ensureStarted();
     const filePath = this.transcodeService.getInitSegmentPath(bitrate);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).send('init segment not found');
+    }
     res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 
@@ -102,6 +106,9 @@ export class HlsController {
     const bitrate = Number(br) as HlsBitrate;
     await this.transcodeService.ensureStarted();
     const filePath = this.transcodeService.getSegmentPath(bitrate, file);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).send('segment not found');
+    }
     res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 }

@@ -23,7 +23,10 @@ export class TranscodeService implements OnModuleDestroy {
   private readonly processes: Map<Bitrate, FfmpegProcessHandle> = new Map();
 
   constructor(private readonly configService: ConfigService) {
-    this.outputRoot = this.configService.get<string>('HLS_OUTPUT_DIR') || path.resolve(process.cwd(), 'storage', 'hls');
+    const configuredOutput = this.configService.get<string>('HLS_OUTPUT_DIR');
+    this.outputRoot = configuredOutput
+      ? (path.isAbsolute(configuredOutput) ? configuredOutput : path.resolve(process.cwd(), configuredOutput))
+      : path.resolve(process.cwd(), 'storage', 'hls');
     this.segmentDurationSec = Number(this.configService.get<string>('HLS_SEGMENT_DURATION') || 1);
     this.ffmpegPath = this.configService.get<string>('FFMPEG_PATH') || 'ffmpeg';
 
