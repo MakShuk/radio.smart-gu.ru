@@ -84,4 +84,23 @@ export const configValidationSchema = Joi.object({
   ENABLE_REQUEST_LOGGING: Joi.boolean()
     .default(ENV_VALUES.DEFAULT_VALUES.ENABLE_REQUEST_LOGGING)
     .description('Enable request logging middleware'),
+
+  // FFmpeg/HLS
+  FFMPEG_PATH: Joi.string()
+    .default(ENV_VALUES.DEFAULT_VALUES.FFMPEG_PATH)
+    .description('Path to ffmpeg executable'),
+  HLS_OUTPUT_DIR: Joi.string()
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_OUTPUT_DIR)
+    .description('Directory to store generated HLS segments'),
+  HLS_SEGMENT_DURATION: Joi.number()
+    .positive()
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_SEGMENT_DURATION)
+    .description('Segment duration in seconds'),
+  HLS_PART_DURATION: Joi.number()
+    .positive()
+    .default(ENV_VALUES.DEFAULT_VALUES.HLS_PART_DURATION)
+    .description('LL-HLS part duration in seconds'),
+  AUDIO_SOURCE: Joi.string()
+    .default(ENV_VALUES.DEFAULT_VALUES.AUDIO_SOURCE)
+    .description('Default audio source (file path or URL)')
 });

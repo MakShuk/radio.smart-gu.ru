@@ -14,6 +14,7 @@ import { AllExceptionsFilter } from './filters/all-exceptions.filter';
 import { PrismaExceptionFilter } from './filters/prisma-exception.filter';
 import { UsersModule } from './users/users.module';
 import { HlsModule } from './hls/hls.module';
+import { TranscodeModule } from './transcode/transcode.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { HlsModule } from './hls/hls.module';
     AuthModule,
     UsersModule,
     HlsModule,
+    TranscodeModule,
   ],
   controllers: [],
   providers: [

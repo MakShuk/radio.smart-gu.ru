@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { MasterPlaylistOptions, MasterVariantInfo } from './hls.types';
+import { MasterPlaylistOptions, MasterVariantInfo, MediaPlaylistOptions, PartInfo } from './hls.types';
 
 @Injectable()
 export class HlsService {
@@ -38,6 +38,71 @@ export class HlsService {
       const uri = `${options.baseUrl}/${v.bitrateKbps}/index.m3u8`;
       lines.push(uri);
     });
+
+    return lines.join('\n') + '\n';
+  }
+
+  generateMediaPlaylist(options: MediaPlaylistOptions): string {
+    const lines: string[] = [];
+
+    const version = options.version ?? 7;
+    const allowCache = options.allowCache ?? false;
+    const independentSegments = options.independentSegments ?? true;
+
+    lines.push('#EXTM3U');
+    lines.push(`#EXT-X-VERSION:${version}`);
+    if (allowCache === false) {
+      lines.push('#EXT-X-ALLOW-CACHE:NO');
+    }
+    if (independentSegments) {
+      lines.push('#EXT-X-INDEPENDENT-SEGMENTS');
+    }
+
+    if (options.serverControl?.canBlockReload || options.serverControl?.partHoldBack || options.serverControl?.holdBack) {
+      const attrs: string[] = [];
+      if (options.serverControl?.canBlockReload) attrs.push('CAN-BLOCK-RELOAD=YES');
+      if (typeof options.serverControl?.partHoldBack === 'number') attrs.push(`PART-HOLD-BACK=${options.serverControl.partHoldBack}`);
+      if (typeof options.serverControl?.holdBack === 'number') attrs.push(`HOLD-BACK=${options.serverControl.holdBack}`);
+      if (attrs.length) lines.push(`#EXT-X-SERVER-CONTROL:${attrs.join(',')}`);
+    }
+
+    const ceil = (n: number) => Math.ceil(n);
+    const target = ceil(options.targetDuration);
+    lines.push(`#EXT-X-TARGETDURATION:${target}`);
+    if (options.partTargetDuration) {
+      lines.push(`#EXT-X-PART-INF:PART-TARGET=${options.partTargetDuration}`);
+    }
+
+    if (options.playlistType) {
+      lines.push(`#EXT-X-PLAYLIST-TYPE:${options.playlistType}`);
+    }
+
+    lines.push(`#EXT-X-MEDIA-SEQUENCE:${options.mediaSequence}`);
+    if (options.mapUri) {
+      lines.push(`#EXT-X-MAP:URI="${options.mapUri}"`);
+    }
+
+    const writeParts = (parts?: PartInfo[]) => {
+      if (!parts || parts.length === 0) return;
+      for (const p of parts) {
+        const attrs: string[] = [`DURATION=${p.duration}`, `URI="${p.uri}"`];
+        if (p.independent) attrs.push('INDEPENDENT=YES');
+        lines.push(`#EXT-X-PART:${attrs.join(',')}`);
+      }
+    };
+
+    for (const seg of options.segments) {
+      if (seg.programDateTimeIso) {
+        lines.push(`#EXT-X-PROGRAM-DATE-TIME:${seg.programDateTimeIso}`);
+      }
+      writeParts(seg.parts);
+      lines.push(`#EXTINF:${seg.duration.toFixed(3)},`);
+      lines.push(seg.uri);
+    }
+
+    if (options.preloadPartUri) {
+      lines.push(`#EXT-X-PRELOAD-HINT:TYPE=PART,URI="${options.preloadPartUri}"`);
+    }
 
     return lines.join('\n') + '\n';
   }

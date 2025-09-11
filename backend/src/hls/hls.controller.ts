@@ -1,14 +1,16 @@
-import { Controller, Get, Header, HttpCode } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 
 import { Public } from '../decorators/custom.decorator';
 import { HlsService } from './hls.service';
-import { MasterPlaylistOptions } from './hls.types';
+import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate } from './hls.types';
+import { TranscodeService } from 'transcode/transcode.service';
 
 @ApiTags('HLS')
 @Controller('hls')
 export class HlsController {
-  constructor(private readonly hlsService: HlsService) {}
+  constructor(private readonly hlsService: HlsService, private readonly transcodeService: TranscodeService) {}
 
   @Public()
   @Get('master.m3u8')
@@ -31,6 +33,74 @@ export class HlsController {
       ],
     };
     return this.hlsService.generateMasterPlaylist(options);
+  }
+
+  @Public()
+  @Get(':br/index.m3u8')
+  @HttpCode(200)
+  @Header('Content-Type', 'application/vnd.apple.mpegurl')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'LL-HLS медиа‑плейлист', description: 'Возвращает index.m3u8 c частичными сегментами (#EXT-X-PART).' })
+  @ApiProduces('application/vnd.apple.mpegurl')
+  @ApiOkResponse({ description: 'Успех. Текст M3U8.', type: String })
+  async getIndex(@Param('br') br: string): Promise<string> {
+    const bitrate = Number(br) as HlsBitrate;
+    await this.transcodeService.ensureStarted();
+    const recent = this.transcodeService.listRecentSegments(bitrate, 6);
+    const parseSeq = (file: string) => {
+      const m = file.match(/seg-(\d+)\.m4s$/);
+      return m ? Number(m[1]) : 0;
+    };
+    const segments = recent.map((f) => ({
+      sequenceNumber: parseSeq(f),
+      duration: 1.0,
+      uri: `/hls/${bitrate}/${f}`,
+    }));
+
+    const mediaSequence = segments.length ? segments[0].sequenceNumber : Math.floor(Date.now() / 1000);
+
+    const options: MediaPlaylistOptions = {
+      bitrateKbps: bitrate,
+      targetDuration: 1,
+      partTargetDuration: 0.333,
+      mediaSequence,
+      allowCache: false,
+      independentSegments: true,
+      version: 7,
+      playlistType: 'EVENT',
+      serverControl: { canBlockReload: true, partHoldBack: 1.0, holdBack: 3.0 },
+      mapUri: `/hls/${bitrate}/init.m4s`,
+      segments,
+    };
+    return this.hlsService.generateMediaPlaylist(options);
+  }
+
+  @Public()
+  @Get(':br/init.m4s')
+  @HttpCode(200)
+  @Header('Content-Type', 'video/iso.segment')
+  @Header('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=120')
+  @ApiOperation({ summary: 'CMAF init сегмент', description: 'Возвращает init.m4s для выбранного битрейта.' })
+  @ApiProduces('video/iso.segment')
+  async getInit(@Param('br') br: string, @Res() res: Response) {
+    const bitrate = Number(br) as HlsBitrate;
+    await this.transcodeService.ensureStarted();
+    const filePath = this.transcodeService.getInitSegmentPath(bitrate);
+    res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
+  }
+
+  @Public()
+  @Get(':br/:file')
+  @HttpCode(200)
+  @Header('Content-Type', 'video/iso.segment')
+  @Header('Cache-Control', 'public, max-age=1, s-maxage=1, stale-while-revalidate=5')
+  @ApiOperation({ summary: 'Сегмент fMP4/HLS', description: 'Возвращает сегмент m4s.' })
+  @ApiProduces('video/iso.segment')
+  async getSegment(@Param('br') br: string, @Param('file') file: string, @Res() res: Response) {
+    const bitrate = Number(br) as HlsBitrate;
+    await this.transcodeService.ensureStarted();
+    const filePath = this.transcodeService.getSegmentPath(bitrate, file);
+    res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 }
 

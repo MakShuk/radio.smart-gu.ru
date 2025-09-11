@@ -1,0 +1,108 @@
+import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as path from 'path';
+import * as fs from 'fs';
+
+type Bitrate = 64 | 128 | 192;
+
+interface FfmpegProcessHandle {
+  bitrate: Bitrate;
+  process: ChildProcessWithoutNullStreams;
+  startedAt: number;
+}
+
+@Injectable()
+export class TranscodeService implements OnModuleDestroy {
+  private readonly logger = new Logger(TranscodeService.name);
+  private readonly outputRoot: string;
+  private readonly segmentDurationSec: number;
+  private readonly bitrates: Bitrate[] = [64, 128, 192];
+  private readonly ffmpegPath: string;
+
+  private readonly processes: Map<Bitrate, FfmpegProcessHandle> = new Map();
+
+  constructor(private readonly configService: ConfigService) {
+    this.outputRoot = this.configService.get<string>('HLS_OUTPUT_DIR') || path.resolve(process.cwd(), 'storage', 'hls');
+    this.segmentDurationSec = Number(this.configService.get<string>('HLS_SEGMENT_DURATION') || 1);
+    this.ffmpegPath = this.configService.get<string>('FFMPEG_PATH') || 'ffmpeg';
+
+    if (!fs.existsSync(this.outputRoot)) {
+      fs.mkdirSync(this.outputRoot, { recursive: true });
+    }
+  }
+
+  async ensureStarted(sourceUri?: string): Promise<void> {
+    const input = sourceUri || this.configService.get<string>('AUDIO_SOURCE') || path.resolve(process.cwd(), 'audio', 'input.mp3');
+    for (const br of this.bitrates) {
+      if (this.processes.has(br)) continue;
+      const dir = path.join(this.outputRoot, String(br));
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      this.spawnFfmpegForBitrate(input, br, dir);
+    }
+  }
+
+  private spawnFfmpegForBitrate(input: string, bitrate: Bitrate, outDir: string): void {
+    const args = [
+      '-nostdin',
+      '-re',
+      '-stream_loop', '-1',
+      '-i', input,
+      '-vn',
+      '-c:a', 'aac',
+      '-b:a', `${bitrate}k`,
+      '-ar', '44100',
+      '-ac', '2',
+      '-f', 'hls',
+      '-hls_time', `${this.segmentDurationSec}`,
+      '-hls_list_size', '0',
+      '-hls_flags', 'independent_segments+append_list+split_by_time+temp_file',
+      '-hls_segment_type', 'fmp4',
+      '-hls_fmp4_init_filename', 'init.m4s',
+      '-hls_segment_filename', path.join(outDir, 'seg-%d.m4s'),
+      path.join(outDir, 'index.m3u8'),
+    ];
+
+    const child = spawn(this.ffmpegPath, args, { stdio: 'pipe' });
+    this.logger.log(`Spawned ffmpeg for ${bitrate} kbps, pid=${child.pid}`);
+
+    child.stderr.setEncoding('utf-8');
+    child.stderr.on('data', (data: string) => {
+      if (data.includes('frame=')) return;
+      this.logger.verbose(data.trim());
+    });
+    child.on('exit', (code, signal) => {
+      this.logger.warn(`ffmpeg ${bitrate} exited code=${code} signal=${signal}`);
+      this.processes.delete(bitrate);
+      // Простейший перезапуск с задержкой
+      setTimeout(() => this.spawnFfmpegForBitrate(input, bitrate, outDir), 2000);
+    });
+
+    this.processes.set(bitrate, { bitrate, process: child, startedAt: Date.now() });
+  }
+
+  getInitSegmentPath(bitrate: Bitrate): string {
+    return path.join(this.outputRoot, String(bitrate), 'init.m4s');
+  }
+
+  getSegmentPath(bitrate: Bitrate, segmentFileName: string): string {
+    return path.join(this.outputRoot, String(bitrate), segmentFileName);
+  }
+
+  listRecentSegments(bitrate: Bitrate, maxCount = 10): string[] {
+    const dir = path.join(this.outputRoot, String(bitrate));
+    if (!fs.existsSync(dir)) return [];
+    const files = fs.readdirSync(dir).filter((f) => f.startsWith('seg-') && f.endsWith('.m4s'));
+    files.sort();
+    return files.slice(-maxCount);
+  }
+
+  onModuleDestroy() {
+    for (const h of this.processes.values()) {
+      try { h.process.kill('SIGTERM'); } catch {}
+    }
+    this.processes.clear();
+  }
+}
+
+

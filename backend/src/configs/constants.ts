@@ -12,5 +12,10 @@ export const ENV_VALUES = {
     BCRYPT_SALT_ROUNDS: 12,
     ENABLE_REQUEST_LOGGING: false,
     ALLOWED_ORIGINS: 'http://localhost:3000',
+    FFMPEG_PATH: 'ffmpeg',
+    HLS_OUTPUT_DIR: 'storage/hls',
+    HLS_SEGMENT_DURATION: 1,
+    HLS_PART_DURATION: 0.333,
+    AUDIO_SOURCE: 'audio/input.mp3',
   },
 } as const;
