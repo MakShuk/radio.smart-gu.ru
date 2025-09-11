@@ -92,7 +92,7 @@ export class HlsController {
     if (!fs.existsSync(filePath)) {
       return res.status(404).send('init segment not found');
     }
-    res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
+    return res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 
   @Public()
@@ -109,7 +109,7 @@ export class HlsController {
     if (!fs.existsSync(filePath)) {
       return res.status(404).send('segment not found');
     }
-    res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
+    return res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 }
 
