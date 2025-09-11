@@ -14,7 +14,7 @@ export default function Home() {
     const explicit = process.env.NEXT_PUBLIC_STREAM_URL || "";
     if (explicit) return explicit;
     const base = envConfig.API_BASE_URL?.replace(/\/$/, "") || "http://localhost:5686";
-    return `${base}/hls/128/index.m3u8`;
+    return `${base}/hls/master.m3u8`;
   }, []);
 
   useEffect(() => {
@@ -23,12 +23,15 @@ export default function Home() {
 
   const handleConnect = () => {
     if (!streamUrl) return;
-    const title = streamUrl.includes("/64/")
+    const title = streamUrl.includes("/master.m3u8")
+      ? "Онлайн Радио — Автовыбор"
+      : streamUrl.includes("/64/")
       ? "Онлайн Радио 64 kbps"
       : streamUrl.includes("/192/")
       ? "Онлайн Радио 192 kbps"
       : "Онлайн Радио 128 kbps";
-    setSource({ url: streamUrl, title });
+    const mimeType = /\.m3u8($|\?)/i.test(streamUrl) ? "application/vnd.apple.mpegurl" : undefined;
+    setSource({ url: streamUrl, title, mimeType });
   };
 
   const handleDisconnect = () => {
@@ -88,6 +91,12 @@ export default function Home() {
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/master.m3u8`)}
+                >
+                  Автовыбор (Master)
+                </button>
                 <button
                   className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
                   onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/64/index.m3u8`)}

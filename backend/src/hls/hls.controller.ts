@@ -3,6 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import * as fs from 'fs';
+import * as path from 'path';
 
 import { Public } from '../decorators/custom.decorator';
 import { HlsService } from './hls.service';
@@ -89,10 +90,28 @@ export class HlsController {
     const bitrate = Number(br) as HlsBitrate;
     await this.transcodeService.ensureStarted();
     const filePath = this.transcodeService.getInitSegmentPath(bitrate);
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).send('init segment not found');
+    let resolvedPath = filePath;
+    if (!fs.existsSync(resolvedPath)) {
+      const backendRoot = process.cwd();
+      const repoRoot = path.resolve(backendRoot, '..');
+
+      const candidates = [
+        path.resolve(backendRoot, `init_${bitrate}.m4s`),
+        path.resolve(backendRoot, 'init.m4s'),
+        path.resolve(repoRoot, `init_${bitrate}.m4s`),
+        path.resolve(backendRoot, 'init_64.m4s'),
+        path.resolve(repoRoot, 'init_64.m4s'),
+        path.resolve(repoRoot, 'init.m4s'),
+      ];
+
+      const found = candidates.find((p) => fs.existsSync(p));
+      if (found) {
+        resolvedPath = found;
+      } else {
+        return res.status(404).send('init segment not found');
+      }
     }
-    return res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
+    return res.sendFile(resolvedPath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 
   @Public()
