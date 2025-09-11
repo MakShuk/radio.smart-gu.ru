@@ -23,11 +23,24 @@ export const securityConfig = {
         "https://cdn.jsdelivr.net",
       ],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
-      "img-src": ["'self'", "data:", "https:", "http:"],
+      "img-src": ["'self'", "data:", "https:", "http:", "blob:"],
+      "media-src": ["'self'", "blob:", "data:"],
+      "worker-src": ["'self'", "blob:"],
       "connect-src": [
         "'self'",
         envConfig.API_BASE_URL,
         "https://api.github.com",
+        // Dev-only источники для локальной разработки
+        ...(envConfig.IS_DEVELOPMENT
+          ? [
+              "http://localhost:*",
+              "ws://localhost:*",
+              "http://127.0.0.1:*",
+              "ws://127.0.0.1:*",
+              "http://192.168.0.12:*",
+              "ws://192.168.0.12:*",
+            ]
+          : []),
       ],
       "frame-ancestors": ["'none'"],
       "base-uri": ["'self'"],

@@ -12,9 +12,6 @@
     "sdk:generate": "openapi-typescript ../backend/swagger.json -o ./types/sdk.ts"
   },
   "dependencies": {
-    "@ant-design/icons": "^5",
-    "@ant-design/nextjs-registry": "^1.1.0",
-    "antd": "^5.27.3",
     "clsx": "2.1.1",
     "hls.js": "1.6.12",
     "next": "15.3.5",

@@ -36,7 +36,9 @@ const securityConfig = {
         "https://cdn.jsdelivr.net",
       ],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
-      "img-src": ["'self'", "data:", "https:", "http:"],
+      "img-src": ["'self'", "data:", "https:", "http:", "blob:"],
+      "media-src": ["'self'", "blob:", "data:"],
+      "worker-src": ["'self'", "blob:"],
       "connect-src": [
         "'self'",
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:5686",
@@ -94,10 +96,22 @@ const nextConfig = {
       ...securityConfig.csp,
       directives: {
         ...securityConfig.csp.directives,
-        "connect-src": [
-          ...securityConfig.csp.directives["connect-src"],
-          ...extraConnectSrc
-        ]
+        "connect-src": (() => {
+          const base = [
+            ...securityConfig.csp.directives["connect-src"],
+            ...extraConnectSrc,
+          ];
+          // В dev-разработке разрешаем подключения к локальным dev-оригинам (HTTP/WS)
+          if (process.env.NODE_ENV === "development") {
+            const devHosts = ["localhost", "127.0.0.1", "192.168.0.12"];
+            const devSources = devHosts.flatMap((h) => [
+              `http://${h}:*`,
+              `ws://${h}:*`,
+            ]);
+            return [...base, ...devSources];
+          }
+          return base;
+        })(),
       }
     };
     

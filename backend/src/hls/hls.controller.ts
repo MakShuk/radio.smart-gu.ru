@@ -1,4 +1,5 @@
 import { Controller, Get, Header, HttpCode, Param, Res } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 
@@ -8,6 +9,7 @@ import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate } from './hls.t
 import { TranscodeService } from 'transcode/transcode.service';
 
 @ApiTags('HLS')
+@SkipThrottle()
 @Controller('hls')
 export class HlsController {
   constructor(private readonly hlsService: HlsService, private readonly transcodeService: TranscodeService) {}
