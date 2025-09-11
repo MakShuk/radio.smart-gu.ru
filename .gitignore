@@ -111,3 +111,6 @@ deploy/nginx/ssl/smart-gu.ru.key
 backend/audio/input.mp3
 init_64.m4s
 seg1_64.m4s
+
+
+backend/storage

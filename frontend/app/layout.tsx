@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AudioProvider } from "@/contexts/AudioContext";
 import AntdProvider from "./antd-provider";
+import { AntdRegistry } from '@ant-design/nextjs-registry';
 
 export const metadata: Metadata = {
   title: "App",
@@ -21,9 +22,11 @@ export default function RootLayout({
   return (
     <html lang="ru">
       <body>
-        <AntdProvider>
-          <AudioProvider>{children}</AudioProvider>
-        </AntdProvider>
+        <AntdRegistry>
+          <AntdProvider>
+            <AudioProvider>{children}</AudioProvider>
+          </AntdProvider>
+        </AntdRegistry>
       </body>
     </html>
   );

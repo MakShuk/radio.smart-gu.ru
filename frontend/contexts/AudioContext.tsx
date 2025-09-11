@@ -49,21 +49,30 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState<number | null>(null);
-  const [volume, setVolumeState] = useState<number>(() => {
-    const stored =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem(VOLUME_STORAGE_KEY)
-        : null;
-    const parsed = stored ? parseFloat(stored) : 0.8;
-    return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0.8;
-  });
-  const [muted, setMuted] = useState<boolean>(() => {
-    const stored =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem(MUTED_STORAGE_KEY)
-        : null;
-    return stored === "true";
-  });
+  // Важно: начальные значения должны быть детерминированными на сервере и клиенте,
+  // чтобы избежать ошибок гидратации. Значения из localStorage читаем после монтирования.
+  const [volume, setVolumeState] = useState<number>(0.8);
+  const [muted, setMuted] = useState<boolean>(false);
+
+  // Грузим сохранённые настройки звука только на клиенте после монтирования
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const storedVolume = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+      if (storedVolume !== null) {
+        const parsed = parseFloat(storedVolume);
+        if (Number.isFinite(parsed)) {
+          setVolumeState(Math.min(1, Math.max(0, parsed)));
+        }
+      }
+      const storedMuted = window.localStorage.getItem(MUTED_STORAGE_KEY);
+      if (storedMuted !== null) {
+        setMuted(storedMuted === "true");
+      }
+    } catch {
+      // Игнорируем ошибки доступа к localStorage (например, в приватном режиме)
+    }
+  }, []);
 
   useEffect(() => {
     const audio = audioElementRef.current;

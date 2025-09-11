@@ -20,6 +20,7 @@ import {
   AudioOutlined,
 } from "@ant-design/icons";
 import { useAudioContext } from "@/contexts/AudioContext";
+import { envConfig } from "@/config/env.config";
 import Image from "next/image";
 
 const { Title, Paragraph } = Typography;
@@ -31,7 +32,11 @@ export default function Home() {
   const [streamUrl, setStreamUrl] = useState<string>("");
 
   const defaultUrl = useMemo(() => {
-    return process.env.NEXT_PUBLIC_STREAM_URL || "";
+    // Предпочитаем явный URL, иначе собираем из API_BASE_URL
+    const explicit = process.env.NEXT_PUBLIC_STREAM_URL || "";
+    if (explicit) return explicit;
+    const base = envConfig.API_BASE_URL?.replace(/\/$/, "") || "http://localhost:5686";
+    return `${base}/hls/128/index.m3u8`;
   }, []);
 
   useEffect(() => {
@@ -40,7 +45,12 @@ export default function Home() {
 
   const handleConnect = () => {
     if (!streamUrl) return;
-    setSource({ url: streamUrl, title: "Онлайн Радио" });
+    const title = streamUrl.includes("/64/")
+      ? "Онлайн Радио 64 kbps"
+      : streamUrl.includes("/192/")
+      ? "Онлайн Радио 192 kbps"
+      : "Онлайн Радио 128 kbps";
+    setSource({ url: streamUrl, title });
   };
 
   const handleDisconnect = () => {
@@ -91,6 +101,17 @@ export default function Home() {
                         Подключить
                       </Button>
                       <Button onClick={handleDisconnect}>Отключить</Button>
+                    </Space>
+                    <Space wrap>
+                      <Button onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/64/index.m3u8`)}>
+                        64 kbps
+                      </Button>
+                      <Button onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/128/index.m3u8`)}>
+                        128 kbps
+                      </Button>
+                      <Button onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/192/index.m3u8`)}>
+                        192 kbps
+                      </Button>
                     </Space>
                     <Space wrap>
                       <Button

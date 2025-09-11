@@ -78,6 +78,14 @@ const nextConfig = {
     // Временно игнорируем ESLint во время сборки, чтобы предупреждения не блокировали build
     ignoreDuringBuilds: true,
   },
+  // Разрешаем запросы к dev-ресурсам Next.js из указанных источников (только в dev)
+  // Подробнее: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+  allowedDevOrigins: [
+    'localhost',
+    '127.0.0.1',
+    // Разрешаем локальный доступ по сети (пример из предупреждения)
+    '192.168.0.12',
+  ],
   // headers — асинхронная функция, возвращающая массив правил для добавления HTTP-заголовков к маршрутам
   async headers() {
     // Используем централизованную конфигурацию безопасности
