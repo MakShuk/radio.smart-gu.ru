@@ -27,7 +27,7 @@ export class HlsController {
   getMaster(): string {
     const options: MasterPlaylistOptions = {
       baseUrl: '/hls',
-      lowLatency: true,
+      lowLatency: false,
       allowCache: false,
       independentSegments: true,
       variants: [
@@ -71,8 +71,7 @@ export class HlsController {
       allowCache: false,
       independentSegments: true,
       version: 7,
-      playlistType: 'EVENT',
-      serverControl: { canBlockReload: true, partHoldBack: 1.0, holdBack: 3.0 },
+      playlistType: 'LIVE',
       mapUri: `/hls/${bitrate}/init.m4s`,
       segments,
     };

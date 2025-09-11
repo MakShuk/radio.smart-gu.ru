@@ -2,6 +2,7 @@
     "files.exclude": {
         ".vscode": true,
         "backend/node_modules": true,
-        "backend/dist": true
+        "backend/dist": true,
+        "frontend/node_modules": true
     }
 }

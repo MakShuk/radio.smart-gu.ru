@@ -129,8 +129,14 @@ export class TranscodeService implements OnModuleDestroy {
   listRecentSegments(bitrate: Bitrate, maxCount = 10): string[] {
     const dir = path.join(this.outputRoot, String(bitrate));
     if (!fs.existsSync(dir)) return [];
-    const files = fs.readdirSync(dir).filter((f) => f.startsWith('seg-') && f.endsWith('.m4s'));
-    files.sort();
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.startsWith('seg-') && f.endsWith('.m4s'))
+      .sort((a, b) => {
+        const na = Number((a.match(/seg-(\d+)\.m4s$/) || [])[1] || 0);
+        const nb = Number((b.match(/seg-(\d+)\.m4s$/) || [])[1] || 0);
+        return na - nb;
+      });
     return files.slice(-maxCount);
   }
 

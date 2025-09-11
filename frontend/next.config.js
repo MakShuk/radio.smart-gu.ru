@@ -37,7 +37,12 @@ const securityConfig = {
       ],
       "font-src": ["'self'", "https://fonts.gstatic.com"],
       "img-src": ["'self'", "data:", "https:", "http:", "blob:"],
-      "media-src": ["'self'", "blob:", "data:"],
+      "media-src": [
+        "'self'",
+        "blob:",
+        "data:",
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5686",
+      ],
       "worker-src": ["'self'", "blob:"],
       "connect-src": [
         "'self'",
