@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import Hls from "hls.js";
 
 export type AudioSource = {
   url: string;
@@ -43,6 +44,7 @@ const MUTED_STORAGE_KEY = "audio.muted";
 
 export function AudioProvider({ children }: { children: React.ReactNode }) {
   const audioElementRef = useRef<HTMLAudioElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const [source, setSource] = useState<AudioSource | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -100,6 +102,91 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener("ended", onEnded);
     };
   }, []);
+
+  // Инициализация HLS (hls.js) для потоков .m3u8 в браузерах без нативной поддержки
+  useEffect(() => {
+    const audio = audioElementRef.current;
+    const url = source?.url;
+    if (!audio || !url) {
+      // Очистка, если источник снят
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      return;
+    }
+
+    const isHls = /\.m3u8($|\?)/i.test(url) || source?.mimeType === "application/vnd.apple.mpegurl";
+    if (!isHls) {
+      // Обычный прогрессивный источник
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      if (audio.src !== url) {
+        audio.src = url;
+      }
+      return;
+    }
+
+    const canPlayNatively = audio.canPlayType("application/vnd.apple.mpegurl");
+    if (canPlayNatively) {
+      // Safari/iOS — нативное воспроизведение HLS
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      if (audio.src !== url) {
+        audio.src = url;
+      }
+      return;
+    }
+
+    if (Hls.isSupported()) {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        backBufferLength: 60,
+        fragLoadingTimeOut: 20000,
+        manifestLoadingTimeOut: 20000,
+        xhrSetup: (xhr) => {
+          xhr.withCredentials = false;
+        },
+      });
+      hls.on(Hls.Events.ERROR, (_evt, data) => {
+        // Фоновые ошибки логируем в консоль для дебага; критические — пробуем восстановиться
+        // eslint-disable-next-line no-console
+        console.debug("hls.js error", data);
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              hls.startLoad();
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              hls.recoverMediaError();
+              break;
+            default:
+              hls.destroy();
+              hlsRef.current = null;
+          }
+        }
+      });
+      hls.loadSource(url);
+      hls.attachMedia(audio);
+      hlsRef.current = hls;
+      return () => {
+        hls.destroy();
+        hlsRef.current = null;
+      };
+    }
+
+    // Последний вариант: браузер не поддерживает MSE и не умеет HLS нативно
+    // В этом случае плеер не сможет воспроизвести .m3u8
+  }, [source]);
 
   const play = useCallback(async () => {
     const audio = audioElementRef.current;
@@ -182,12 +269,17 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     toggleMute,
   ]);
 
-  const src = source?.url ?? undefined;
+  // Для HLS через hls.js не выставляем src в разметке, чтобы не конфликтовать с attachMedia
+  const isHlsSource = useMemo(
+    () => (source?.url ? /\.m3u8($|\?)/i.test(source.url) || source?.mimeType === "application/vnd.apple.mpegurl" : false),
+    [source]
+  );
+  const renderedSrc = isHlsSource ? undefined : source?.url ?? undefined;
 
   return (
     <InternalAudioContext.Provider value={contextValue}>
       {children}
-      <audio ref={audioElementRef} src={src} preload="auto" crossOrigin="anonymous" />
+      <audio ref={audioElementRef} src={renderedSrc} preload="auto" crossOrigin="anonymous" />
     </InternalAudioContext.Provider>
   );
 }
