@@ -72,3 +72,19 @@ export interface DateRangeInfo {
 }
 
 
+// DTOs for playlist control
+export interface PlaylistTrackDto {
+  uri: string; // file path or URL
+}
+
+export interface SetPlaylistDto {
+  tracks: PlaylistTrackDto[];
+  loop?: boolean;
+}
+
+export interface SetSingleDto {
+  uri: string;
+  loop?: boolean;
+}
+
+

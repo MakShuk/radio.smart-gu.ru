@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpCode, Param, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Res } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
@@ -7,7 +7,7 @@ import * as path from 'path';
 
 import { Public } from '../decorators/custom.decorator';
 import { HlsService } from './hls.service';
-import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate, SegmentInfo } from './hls.types';
+import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate, SegmentInfo, SetPlaylistDto, SetSingleDto } from './hls.types';
 import { TranscodeService } from 'transcode/transcode.service';
 import { MetadataService } from 'metadata/metadata.service';
 
@@ -89,6 +89,23 @@ export class HlsController {
       dateRanges: this.metadataService.buildDateRangesForSegments(segments),
     };
     return this.hlsService.generateMediaPlaylist(options);
+  }
+
+  @Public()
+  @Post('playlist')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Установить JSON-плейлист', description: 'Принимает список треков (пути/URL). Перезапускает трансляцию на основе concat.' })
+  async postPlaylist(@Body() dto: SetPlaylistDto): Promise<void> {
+    const uris = Array.isArray(dto?.tracks) ? dto.tracks.map((t) => t.uri).filter(Boolean) : [];
+    await this.transcodeService.applyPlaylistAndRestart(uris, dto?.loop ?? true);
+  }
+
+  @Public()
+  @Post('single')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Установить одиночный источник', description: 'Меняет источник аудио и перезапускает трансляцию.' })
+  async postSingle(@Body() dto: SetSingleDto): Promise<void> {
+    await this.transcodeService.setSingleSourceAndRestart(dto?.uri, dto?.loop ?? true);
   }
 
   @Public()

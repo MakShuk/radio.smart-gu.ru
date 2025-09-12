@@ -1,5 +1,5 @@
 import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -25,6 +25,12 @@ export class TranscodeService implements OnModuleDestroy {
 
   private readonly processes: Map<Bitrate, FfmpegProcessHandle> = new Map();
 
+  // Input management
+  private currentMode: 'single' | 'concat' = 'single';
+  private currentSingleSource?: string;
+  private playlistFilePath?: string;
+  private loopInput = true;
+
   constructor(private readonly configService: ConfigService) {
     const configuredOutput = this.configService.get<string>('HLS_OUTPUT_DIR');
     this.outputRoot = configuredOutput
@@ -45,13 +51,18 @@ export class TranscodeService implements OnModuleDestroy {
   }
 
   async ensureStarted(sourceUri?: string): Promise<void> {
-    const configuredSource = sourceUri ?? this.configService.get<string>('AUDIO_SOURCE');
-    const input = this.normalizeSource(configuredSource);
+    // Initialize default single source if not set
+    if (!this.currentSingleSource) {
+      this.currentSingleSource = this.normalizeSource(
+        sourceUri ?? this.configService.get<string>('AUDIO_SOURCE'),
+      );
+    }
+    const inputPath = this.getEffectiveInputPath();
     for (const br of this.bitrates) {
       if (this.processes.has(br)) continue;
       const dir = path.join(this.outputRoot, String(br));
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      this.spawnFfmpegForBitrate(input, br, dir);
+      this.spawnFfmpegForBitrate(inputPath, br, dir);
     }
   }
 
@@ -59,11 +70,12 @@ export class TranscodeService implements OnModuleDestroy {
     const hlsFlagsBase = 'independent_segments+append_list+split_by_time+temp_file';
     const hlsFlags = this.hlsDeleteSegments ? `${hlsFlagsBase}+delete_segments` : hlsFlagsBase;
 
+    const inputArgs = this.buildInputArgs(input);
+
     const args = [
       '-nostdin',
       '-re',
-      '-stream_loop', '-1',
-      '-i', input,
+      ...inputArgs,
       '-vn',
       '-c:a', 'aac',
       '-b:a', `${bitrate}k`,
@@ -158,6 +170,105 @@ export class TranscodeService implements OnModuleDestroy {
       try { h.process.kill('SIGTERM'); } catch {}
     }
     this.processes.clear();
+  }
+
+  // ===== Playlist / input control API =====
+
+  async setPlaylist(uris: string[], loop = true): Promise<void> {
+    if (!Array.isArray(uris) || uris.length === 0) {
+      throw new BadRequestException('Playlist must contain at least one track');
+    }
+
+    const playlistDir = path.join(this.outputRoot, 'playlist');
+    if (!fs.existsSync(playlistDir)) fs.mkdirSync(playlistDir, { recursive: true });
+    const concatFile = path.join(playlistDir, 'concat.txt');
+
+    const lines: string[] = [];
+    for (const uri of uris) {
+      const normalized = this.normalizeSource(uri);
+      // ffmpeg concat demuxer expects: file '<path or URL>'
+      lines.push(`file '${normalized.replace(/'/g, "'\\''")}'`);
+    }
+    fs.writeFileSync(concatFile, lines.join('\n') + '\n', { encoding: 'utf-8' });
+
+    this.playlistFilePath = concatFile;
+    this.currentMode = 'concat';
+    this.loopInput = !!loop;
+  }
+
+  async applyPlaylistAndRestart(uris: string[], loop = true): Promise<void> {
+    await this.setPlaylist(uris, loop);
+    await this.restartAll();
+  }
+
+  async setSingleSourceAndRestart(uri: string, loop = true): Promise<void> {
+    this.currentSingleSource = this.normalizeSource(uri);
+    this.currentMode = 'single';
+    this.loopInput = !!loop;
+    await this.restartAll();
+  }
+
+  private getEffectiveInputPath(): string {
+    if (this.currentMode === 'concat') {
+      if (!this.playlistFilePath) {
+        // Fallback to single if playlist path is missing
+        this.currentMode = 'single';
+      } else {
+        return this.playlistFilePath;
+      }
+    }
+    if (!this.currentSingleSource) {
+      this.currentSingleSource = this.normalizeSource(this.configService.get<string>('AUDIO_SOURCE'));
+    }
+    return this.currentSingleSource!;
+  }
+
+  private buildInputArgs(input: string): string[] {
+    const loopArgs = this.loopInput ? ['-stream_loop', '-1'] : [];
+    if (this.currentMode === 'concat') {
+      // Allow remote URLs inside concat file
+      return [
+        ...loopArgs,
+        '-f', 'concat',
+        '-safe', '0',
+        '-protocol_whitelist', 'file,http,https,tcp,tls,crypto',
+        '-i', input,
+      ];
+    }
+    return [
+      ...loopArgs,
+      '-i', input,
+    ];
+  }
+
+  private async restartAll(): Promise<void> {
+    // Stop existing ffmpeg processes
+    for (const handle of this.processes.values()) {
+      try {
+        handle.process.kill('SIGTERM');
+      } catch {}
+    }
+    this.processes.clear();
+
+    // Clear output directories to avoid stale segment numbering collisions
+    for (const br of this.bitrates) {
+      const dir = path.join(this.outputRoot, String(br));
+      if (!fs.existsSync(dir)) continue;
+      try {
+        const files = fs.readdirSync(dir);
+        for (const f of files) {
+          try { fs.unlinkSync(path.join(dir, f)); } catch {}
+        }
+      } catch {}
+    }
+
+    // Start new ones
+    const inputPath = this.getEffectiveInputPath();
+    for (const br of this.bitrates) {
+      const dir = path.join(this.outputRoot, String(br));
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      this.spawnFfmpegForBitrate(inputPath, br, dir);
+    }
   }
 }
 
