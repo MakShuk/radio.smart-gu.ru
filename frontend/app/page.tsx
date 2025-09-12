@@ -4,6 +4,13 @@ import { useAudioContext } from "@/contexts/AudioContext";
 import { envConfig } from "@/config/env.config";
 import Image from "next/image";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+
 export default function Home() {
   const { isPlaying, togglePlay, volume, setVolume, muted, toggleMute, setSource, source } =
     useAudioContext();
@@ -60,14 +67,17 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="rounded border border-zinc-200 dark:border-zinc-800">
-            <div className="p-4 space-y-4">
-              <h2 className="text-base font-medium">Онлайн Радио — Плеер</h2>
-
+          <Card>
+            <CardHeader className="p-4">
+              <CardTitle className="text-base">Онлайн Радио — Плеер</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4">
               <div>
                 <div className="relative">
-                  <input
-                    className="w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  <Label htmlFor="stream-url" className="sr-only">URL потока</Label>
+                  <Input
+                    id="stream-url"
+                    className="w-full"
                     value={streamUrl}
                     onChange={(e) => setStreamUrl(e.target.value)}
                     placeholder="Вставьте URL потока (m3u8/mp3)"
@@ -76,95 +86,76 @@ export default function Home() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
-                  onClick={handleConnect}
-                >
-                  Подключить
-                </button>
-                <button
-                  className="inline-flex items-center gap-2 rounded-md border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
-                  onClick={handleDisconnect}
-                >
-                  Отключить
-                </button>
+                <Button onClick={handleConnect}>Подключить</Button>
+                <Button variant="outline" onClick={handleDisconnect}>Отключить</Button>
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/master.m3u8`)}
                 >
                   Автовыбор (Master)
-                </button>
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/64/index.m3u8`)}
                 >
                   64 kbps
-                </button>
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/128/index.m3u8`)}
                 >
                   128 kbps
-                </button>
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/192/index.m3u8`)}
                 >
                   192 kbps
-                </button>
+                </Button>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900 disabled:opacity-50"
-                  onClick={togglePlay}
-                  disabled={!source}
-                >
+                <Button variant="outline" onClick={togglePlay} disabled={!source}>
                   {isPlaying ? "Пауза" : "Играть"}
-                </button>
-                <button
-                  className="rounded-md border px-3 py-1.5 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900 disabled:opacity-50"
-                  onClick={toggleMute}
-                  disabled={!source}
-                >
+                </Button>
+                <Button variant="outline" onClick={toggleMute} disabled={!source}>
                   {muted ? "Включить звук" : "Без звука"}
-                </button>
+                </Button>
               </div>
 
               <div className="flex items-center gap-3">
-                <input
-                  className="flex-1 min-w-40"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(volume * 100)}
-                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                  disabled={!source}
-                />
+                <div className="flex-1 min-w-40">
+                  <Label htmlFor="volume" className="sr-only">Громкость</Label>
+                  <Slider
+                    id="volume"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={[Math.round(volume * 100)]}
+                    onValueChange={(v) => setVolume(((v?.[0] ?? 0) as number) / 100)}
+                    disabled={!source}
+                  />
+                </div>
                 <span className="w-9 text-right text-sm">{Math.round(volume * 100)}%</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center rounded px-2 py-1 text-xs ${
-                    isPlaying
-                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
-                      : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                  }`}
-                >
+                <Badge variant={isPlaying ? "default" : "outline"}>
                   {isPlaying ? "Идёт воспроизведение" : "Остановлено"}
-                </span>
+                </Badge>
                 {source?.title ? (
-                  <span className="inline-flex items-center rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-1 text-xs">
-                    {source.title}
-                  </span>
+                  <Badge variant="secondary">{source.title}</Badge>
                 ) : null}
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </main>

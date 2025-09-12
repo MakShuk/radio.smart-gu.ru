@@ -82,6 +82,34 @@ export class HlsService {
       lines.push(`#EXT-X-MAP:URI="${options.mapUri}"`);
     }
 
+    if (options.dateRanges && options.dateRanges.length > 0) {
+      for (const dr of options.dateRanges) {
+        const attrs: string[] = [`ID="${escapeAttr(dr.id)}"`];
+        if (dr.classId) attrs.push(`CLASS="${escapeAttr(dr.classId)}"`);
+        if (dr.startDate) attrs.push(`START-DATE="${dr.startDate}"`);
+        if (dr.endDate) attrs.push(`END-DATE="${dr.endDate}"`);
+        if (typeof dr.duration === 'number') attrs.push(`DURATION=${dr.duration}`);
+        if (typeof dr.plannedDuration === 'number') attrs.push(`PLANNED-DURATION=${dr.plannedDuration}`);
+        if (dr.endOnNext) attrs.push('END-ON-NEXT=YES');
+        if (dr.scte35Cmd) attrs.push(`SCTE35-CMD=${dr.scte35Cmd}`);
+        if (dr.scte35Out) attrs.push(`SCTE35-OUT=${dr.scte35Out}`);
+        if (dr.scte35In) attrs.push(`SCTE35-IN=${dr.scte35In}`);
+        if (dr.xClientAttributes) {
+          for (const [k, v] of Object.entries(dr.xClientAttributes)) {
+            const key = k.startsWith('X-') ? k : `X-${k}`;
+            if (typeof v === 'boolean') {
+              attrs.push(`${key}=${v ? 'YES' : 'NO'}`);
+            } else if (typeof v === 'number') {
+              attrs.push(`${key}=${v}`);
+            } else {
+              attrs.push(`${key}="${escapeAttr(String(v))}"`);
+            }
+          }
+        }
+        lines.push(`#EXT-X-DATERANGE:${attrs.join(',')}`);
+      }
+    }
+
     const writeParts = (parts?: PartInfo[]) => {
       if (!parts || parts.length === 0) return;
       for (const p of parts) {
@@ -106,6 +134,9 @@ export class HlsService {
 
     return lines.join('\n') + '\n';
   }
+}
+function escapeAttr(value: string): string {
+  return value.replace(/"/g, '\\"');
 }
 
 

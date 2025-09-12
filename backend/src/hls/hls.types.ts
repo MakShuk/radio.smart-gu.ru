@@ -54,6 +54,21 @@ export interface MediaPlaylistOptions {
   mapUri?: string; // EXT-X-MAP for CMAF init segment
   segments: SegmentInfo[];
   preloadPartUri?: string; // EXT-X-PRELOAD-HINT for next PART
+  dateRanges?: DateRangeInfo[]; // optional timed metadata ranges
+}
+
+export interface DateRangeInfo {
+  id: string; // REQUIRED
+  classId?: string; // optional CLASS attribute
+  startDate?: string; // ISO 8601, EXT-X-PROGRAM-DATE-TIME aligned if possible
+  endDate?: string; // ISO 8601
+  duration?: number; // seconds, if endDate is not provided
+  plannedDuration?: number; // seconds
+  endOnNext?: boolean; // END-ON-NEXT=YES
+  scte35Cmd?: string; // SCTE35-CMD base64
+  scte35Out?: string; // SCTE35-OUT base64
+  scte35In?: string; // SCTE35-IN base64
+  xClientAttributes?: Record<string, string | number | boolean>; // X-CUSTOM attributes
 }
 
 

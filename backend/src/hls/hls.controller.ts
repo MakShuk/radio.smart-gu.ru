@@ -7,14 +7,20 @@ import * as path from 'path';
 
 import { Public } from '../decorators/custom.decorator';
 import { HlsService } from './hls.service';
-import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate } from './hls.types';
+import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate, SegmentInfo } from './hls.types';
 import { TranscodeService } from 'transcode/transcode.service';
+import { MetadataService } from 'metadata/metadata.service';
 
 @ApiTags('HLS')
 @SkipThrottle()
 @Controller('hls')
 export class HlsController {
-  constructor(private readonly hlsService: HlsService, private readonly transcodeService: TranscodeService) {}
+  
+  constructor(
+    private readonly hlsService: HlsService,
+    private readonly transcodeService: TranscodeService,
+    private readonly metadataService: MetadataService,
+  ) {}
 
   @Public()
   @Get('master.m3u8')
@@ -55,11 +61,17 @@ export class HlsController {
       const m = file.match(/seg-(\d+)\.m4s$/);
       return m ? Number(m[1]) : 0;
     };
-    const segments = recent.map((f) => ({
-      sequenceNumber: parseSeq(f),
-      duration: 1.0,
-      uri: `/hls/${bitrate}/${f}`,
-    }));
+    const now = Date.now();
+    const segments: SegmentInfo[] = recent.map((f, idx) => {
+      const seq = parseSeq(f);
+      const startMs = now - Math.max(0, recent.length - 1 - idx) * 1000;
+      return {
+        sequenceNumber: seq,
+        duration: 1.0,
+        uri: `/hls/${bitrate}/${f}`,
+        programDateTimeIso: new Date(startMs).toISOString(),
+      };
+    });
 
     const mediaSequence = segments.length ? segments[0].sequenceNumber : Math.floor(Date.now() / 1000);
 
@@ -74,6 +86,7 @@ export class HlsController {
       playlistType: 'LIVE',
       mapUri: `/hls/${bitrate}/init.m4s`,
       segments,
+      dateRanges: this.metadataService.buildDateRangesForSegments(segments),
     };
     return this.hlsService.generateMediaPlaylist(options);
   }
