@@ -94,9 +94,9 @@ export class TranscodeService implements OnModuleDestroy {
 
     const child = spawn(this.ffmpegPath, args, { stdio: 'pipe' });
 
-    // Лог PID только после успешного запуска процесса
+    // Лог PID только после успешного запуска процесса (понижен до debug)
     child.once('spawn', () => {
-      this.logger.log(`Spawned ffmpeg for ${bitrate} kbps, pid=${child.pid}`);
+      this.logger.debug(`Spawned ffmpeg for ${bitrate} kbps, pid=${child.pid}`);
       this.processes.set(bitrate, { bitrate, process: child, startedAt: Date.now() });
     });
 
@@ -117,11 +117,35 @@ export class TranscodeService implements OnModuleDestroy {
 
     child.stderr.setEncoding('utf-8');
     child.stderr.on('data', (data: string) => {
-      if (data.includes('frame=')) return;
-      this.logger.verbose(data.trim());
+      // Логируем только предупреждения и ошибки, остальное шум игнорируем
+      const lines = data.split('\n');
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        const lower = line.toLowerCase();
+        if (
+          lower.includes('error') ||
+          lower.includes('fatal') ||
+          lower.includes('invalid') ||
+          lower.includes('no such file') ||
+          lower.includes('could not') ||
+          lower.includes('connection refused') ||
+          lower.includes('http error') ||
+          lower.includes('server returned')
+        ) {
+          this.logger.error(`[ffmpeg ${bitrate}] ${line}`);
+        } else if (lower.includes('warn')) {
+          this.logger.warn(`[ffmpeg ${bitrate}] ${line}`);
+        }
+      }
     });
     child.on('exit', (code, signal) => {
-      this.logger.warn(`ffmpeg ${bitrate} exited code=${code} signal=${signal}`);
+      const message = `ffmpeg ${bitrate} exited code=${code} signal=${signal}`;
+      if (signal === 'SIGTERM' || code === 0) {
+        this.logger.debug(message);
+      } else {
+        this.logger.warn(message);
+      }
       this.processes.delete(bitrate);
       // Простейший перезапуск с задержкой
       setTimeout(() => this.spawnFfmpegForBitrate(input, bitrate, outDir), 2000);
