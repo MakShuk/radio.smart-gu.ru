@@ -13,11 +13,11 @@
 | 4  | Реализовать LL‑HLS медиа‑плейлисты и partial segments                        | Выполнено | Эндпоинт GET`/hls/:br/index.m3u8`, генерация `#EXT-X-PART`/`#EXT-X-PRELOAD-HINT`                                          | `backend.md.md выполни задачу в проекте [4] LL-HLS медиа плейлисты и partials, после обнови Таблицу задач`          |
 | 5  | Интегрировать ffmpeg для он‑лайн сегментации (AAC)                     | Выполнено | ffmpeg HLS fMP4 (CMAF) сегментация 1с; TranscodeModule; init/seg эндпоинты                                            | `backend.md.md выполни задачу в проекте [5] Интеграция ffmpeg для сегментации, после обнови Таблицу задач` |
 | 6  | Организовать поставщик аудиоисточника (файлы/поток)         | Выполнено | MVP: без плейлиста; используется`audio/input.mp3` (или `AUDIO_SOURCE`), `TranscodeService` с `-stream_loop -1` | `backend.md.md выполни задачу в проекте [6] Поставщик источника аудио, после обнови Таблицу задач`          |
-| 7  | Модуль метаданных и ID3 timed metadata в HLS                                           | Выполнено   | Добавлены `MetadataModule/Service`, `PROGRAM-DATE-TIME` и `EXT-X-DATERANGE` в media‑плейлист            | `backend.md.md выполни задачу в проекте [7] Метаданные и ID3 Timed Metadata, после обнови Таблицу задач`                |
+| 7  | Модуль метаданных и ID3 timed metadata в HLS                                           | Ожидает     | Добавлены`MetadataModule/Service`, `PROGRAM-DATE-TIME` и `EXT-X-DATERANGE` в media‑плейлист                            | `backend.md.md выполни задачу в проекте [7] Метаданные и ID3 Timed Metadata, после обнови Таблицу задач`                |
 | 8  | API для текущего трека/плейлиста/слушателей                           | Ожидает     | SSR/Frontend используют эти эндпоинты                                                                                | `backend.md.md выполни задачу в проекте [8] API треки/плейлист/слушатели, после обнови Таблицу задач`        |
 | 9  | Многоуровневое кэширование (L1 memory, Redis, FS)                               | Ожидает     | Плейлисты/сегменты, TTL и прогрев                                                                                 | `backend.md.md выполни задачу в проекте [9] Кэширование L1/L2/L3, после обнови Таблицу задач`                           |
 | 10 | Интеграция с CDN (заголовки, пути, кэш‑политики)                     | Ожидает     | Правильные Cache‑Control/Surrogate‑Control                                                                                     | `backend.md.md выполни задачу в проекте [10] CDN интеграция и заголовки, после обнови Таблицу задач`           |
-| 11 | Эндпоинты HLS: master, index, init, segment                                                     | Ожидает     | /hls/master.m3u8, /hls/:br/index.m3u8, m4s                                                                                                 | `backend.md.md выполни задачу в проекте [11] Эндпоинты HLS, после обнови Таблицу задач`                                   |
+| 11 | Эндпоинты HLS: master, index, init, segment                                                     | Выполнено   | /hls/master.m3u8, /hls/:br/index.m3u8, m4s                                                                                                 | `backend.md.md выполни задачу в проекте [11] Эндпоинты HLS, после обнови Таблицу задач`                                   |
 | 12 | Fallback прогрессивный MP3 с Range                                                         | Ожидает     | Совместимость плееров, резервный канал                                                                   | `backend.md.md выполни задачу в проекте [12] Progressive MP3 + Range, после обнови Таблицу задач`                                  |
 | 13 | Безопасность: JWT для админ‑API, Throttler, CORS                                    | Ожидает     | Админ‑операции закрыты, публичный HLS ограничен                                                     | `backend.md.md выполни задачу в проекте [13] Безопасность и лимиты, после обнови Таблицу задач`                 |
 | 14 | Структурные логи и трассировки                                                | Ожидает     | JSON логи, корреляция запросов                                                                                       | `backend.md.md выполни задачу в проекте [14] Структурные логи, после обнови Таблицу задач`                          |
@@ -240,7 +240,6 @@ curl.exe -s $base/hls/master.m3u8
 - `/hls/128/index.m3u8`
 - `/hls/192/index.m3u8`
 
-
 Итог: #EXTM3U
 #EXT-X-VERSION:7
 #EXT-X-ALLOW-CACHE:NO
@@ -304,7 +303,7 @@ curl.exe -s $base/hls/64/seg-1.m4s -o seg1_64.m4s
 Get-ChildItem .\storage\hls\64 | Select-Object -First 10
 ```
 
-Итог: 
+Итог:
 
 PS C:\Users\maksh\development\radio.smart-guru> # Заголовки init
 PS C:\Users\maksh\development\radio.smart-guru> curl.exe -I $base/hls/64/init.m4s
