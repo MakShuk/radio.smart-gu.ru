@@ -10,6 +10,7 @@ import { HlsService } from './hls.service';
 import { MasterPlaylistOptions, MediaPlaylistOptions, HlsBitrate, SegmentInfo, SetPlaylistDto, SetSingleDto } from './hls.types';
 import { TranscodeService } from 'transcode/transcode.service';
 import { MetadataService } from 'metadata/metadata.service';
+import { ListenersService } from 'metadata/listeners.service';
 
 @ApiTags('HLS')
 @SkipThrottle()
@@ -20,6 +21,7 @@ export class HlsController {
     private readonly hlsService: HlsService,
     private readonly transcodeService: TranscodeService,
     private readonly metadataService: MetadataService,
+    private readonly listenersService: ListenersService,
   ) {}
 
   @Public()
@@ -157,6 +159,11 @@ export class HlsController {
     if (!fs.existsSync(filePath)) {
       return res.status(404).send('segment not found');
     }
+    // Регистрируем слушателя по IP на запросе сегмента
+    // В реальности лучше трекать по /master.m3u8 и /index.m3u8, но сегменты приходят чаще
+    // и надёжнее отражают активное воспроизведение.
+    const ip = (res.req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || res.req.ip || '';
+    this.listenersService.record(ip);
     return res.sendFile(filePath, { headers: { 'Content-Type': 'video/iso.segment' } });
   }
 }
