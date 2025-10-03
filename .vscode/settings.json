@@ -1,8 +1,14 @@
 {
-    "files.exclude": {
-        ".vscode": true,
-        "backend/node_modules": true,
-        "backend/dist": true,
-        "frontend/node_modules": true
-    }
+  "files.exclude": {
+    "**/.git": true,
+    "**/.svn": true,
+    "**/.hg": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true,
+    ".vscode": true,
+    "backend/node_modules": true,
+    "backend/dist": true,
+    "frontend/node_modules": true
+  },
+  "hide-files.files": []
 }

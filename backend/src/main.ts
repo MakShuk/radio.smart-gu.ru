@@ -3,12 +3,15 @@ import { webcrypto } from 'crypto';
 import { ValidationPipe, VersioningType, VERSION_NEUTRAL, RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import * as fs from 'fs';
+import * as path from 'path';
 
 import { AppModule } from './app.module';
 import { setupCors } from './setup/cors.setup';
 import { setupRequestLogging, logServerInfo } from './setup/logging.setup';
 import { setupSecurity } from './setup/security.setup';
 import { setupSwagger } from './setup/swagger.setup';
+import { TranscodeService } from 'transcode/transcode.service';
 
 // Полифилл для crypto в Node.js 18+ для совместимости с @nestjs/schedule
 if (!globalThis.crypto) {
@@ -62,6 +65,26 @@ async function bootstrap(): Promise<void> {
   setupSwagger(app);
 
   await app.init();
+
+  // Автозагрузка плейлиста из папки audio при старте
+  try {
+    const transcode = app.get(TranscodeService);
+    const audioDir = path.resolve(process.cwd(), 'audio');
+    let uris: string[] = [];
+    if (fs.existsSync(audioDir)) {
+      uris = fs
+        .readdirSync(audioDir)
+        .filter((f) => f.toLowerCase().endsWith('.mp3'))
+        .sort()
+        .map((f) => `audio/${f}`);
+    }
+    if (uris.length > 0) {
+      await transcode.applyPlaylistAndRestart(uris, true);
+    } else {
+      await transcode.ensureStarted();
+    }
+  } catch {}
+
   await app.listen(port);
 
   // Логирование информации о запуске

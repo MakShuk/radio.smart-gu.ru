@@ -5,14 +5,13 @@ import { envConfig } from "@/config/env.config";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 
 export default function Home() {
-  const { isPlaying, togglePlay, volume, setVolume, muted, toggleMute, setSource, source } =
+  const { isPlaying, play, pause, volume, setVolume, muted, toggleMute, setSource, source } =
     useAudioContext();
 
   const [streamUrl, setStreamUrl] = useState<string>("");
@@ -28,21 +27,28 @@ export default function Home() {
     if (defaultUrl) setStreamUrl(defaultUrl);
   }, [defaultUrl]);
 
-  const handleConnect = () => {
-    if (!streamUrl) return;
-    const title = streamUrl.includes("/master.m3u8")
-      ? "Онлайн Радио — Автовыбор"
-      : streamUrl.includes("/64/")
-      ? "Онлайн Радио 64 kbps"
-      : streamUrl.includes("/192/")
-      ? "Онлайн Радио 192 kbps"
-      : "Онлайн Радио 128 kbps";
-    const mimeType = /\.m3u8($|\?)/i.test(streamUrl) ? "application/vnd.apple.mpegurl" : undefined;
-    setSource({ url: streamUrl, title, mimeType });
-  };
-
-  const handleDisconnect = () => {
-    setSource(null);
+  const handlePlayPause = async () => {
+    if (!isPlaying) {
+      if (!source) {
+        if (!streamUrl) return;
+        const title = streamUrl.includes("/master.m3u8")
+          ? "Онлайн Радио — Автовыбор"
+          : streamUrl.includes("/64/")
+          ? "Онлайн Радио 64 kbps"
+          : streamUrl.includes("/192/")
+          ? "Онлайн Радио 192 kbps"
+          : "Онлайн Радио 128 kbps";
+        const mimeType = /\.m3u8($|\?)/i.test(streamUrl) ? "application/vnd.apple.mpegurl" : undefined;
+        setSource({ url: streamUrl, title, mimeType });
+        setTimeout(() => {
+          void play();
+        }, 0);
+      } else {
+        await play();
+      }
+      return;
+    }
+    pause();
   };
 
   return (
@@ -72,23 +78,7 @@ export default function Home() {
               <CardTitle className="text-base">Онлайн Радио — Плеер</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
-              <div>
-                <div className="relative">
-                  <Label htmlFor="stream-url" className="sr-only">URL потока</Label>
-                  <Input
-                    id="stream-url"
-                    className="w-full"
-                    value={streamUrl}
-                    onChange={(e) => setStreamUrl(e.target.value)}
-                    placeholder="Вставьте URL потока (m3u8/mp3)"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={handleConnect}>Подключить</Button>
-                <Button variant="outline" onClick={handleDisconnect}>Отключить</Button>
-              </div>
+              
 
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -122,7 +112,7 @@ export default function Home() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={togglePlay} disabled={!source}>
+                <Button variant="outline" onClick={handlePlayPause}>
                   {isPlaying ? "Пауза" : "Играть"}
                 </Button>
                 <Button variant="outline" onClick={toggleMute} disabled={!source}>
