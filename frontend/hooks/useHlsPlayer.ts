@@ -102,7 +102,6 @@ export function useHlsPlayer(
         enableWorker: mergedConfig.enableWorker,
         lowLatencyMode: mergedConfig.lowLatencyMode,
         backBufferLength: mergedConfig.backBufferLength,
-        maxLiveSyncPlayback: mergedConfig.maxLiveSyncOnStall,
         liveSyncDuration: mergedConfig.liveSyncDuration,
         fragLoadingTimeOut: mergedConfig.fragmentLoadingTimeOut,
         manifestLoadingTimeOut: mergedConfig.manifestLoadingTimeOut,
@@ -150,7 +149,7 @@ export function useHlsPlayer(
       hls.on(Hls.Events.FRAG_LOADED, (_, data) => {
         setState((prev) => ({ ...prev, isLoading: false }));
         callbacks.onFragmentLoaded?.(data);
-        
+
         // Рассчитываем здоровье буфера
         if (audioElement && audioElement.buffered.length > 0) {
           const currentTime = audioElement.currentTime;
@@ -176,7 +175,7 @@ export function useHlsPlayer(
       // Обработка ошибок
       hls.on(Hls.Events.ERROR, (_, data) => {
         console.error("HLS error:", data);
-        
+
         const errorInfo = {
           type: data.type,
           details: data.details,
@@ -283,10 +282,10 @@ export function useHlsPlayer(
   // Перезапуск с новой позиции (для LL-HLS)
   const seekToLive = useCallback(() => {
     if (hlsRef.current && audioElement) {
-      const seekableEnd = audioElement.seekable.length > 0 
+      const seekableEnd = audioElement.seekable.length > 0
         ? audioElement.seekable.end(audioElement.seekable.length - 1)
         : audioElement.duration;
-      
+
       if (seekableEnd && isFinite(seekableEnd)) {
         audioElement.currentTime = seekableEnd - (mergedConfig.liveSyncDuration || 2);
         console.log(`Seeking to live edge: ${audioElement.currentTime}`);
