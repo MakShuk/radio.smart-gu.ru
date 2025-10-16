@@ -6,7 +6,7 @@
     "start:dev": "next dev --turbopack",
     "dev": "next dev --turbopack",
     "build": "next build",
-    "start": "next start -p 2998",
+    "start": "next start -p 2997",
     "lint": "eslint . --ext .ts,.tsx -c .eslintrc.json --fix",
     "test": "jest",
     "sdk:generate": "openapi-typescript ../backend/swagger.json -o ./types/sdk.ts"

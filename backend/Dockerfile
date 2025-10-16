@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Определяем аргументы сборки для переменных окружения
 ARG NODE_ENV=production
-ARG BACKEND_PORT=5686
+ARG BACKEND_PORT=5691
 ARG ENABLE_REQUEST_LOGGING=false
 ARG DATABASE_URL
 
@@ -41,7 +41,7 @@ WORKDIR /app
 
 # Получаем аргументы для production этапа
 ARG NODE_ENV=production
-ARG BACKEND_PORT=5686
+ARG BACKEND_PORT=5691
 ARG ENABLE_REQUEST_LOGGING=false
 ARG DATABASE_URL
 

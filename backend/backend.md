@@ -196,7 +196,7 @@ Fallback поток:
 
 ```ini
 NODE_ENV=development
-BACKEND_PORT=5686
+BACKEND_PORT=5691
 
 # Минимум 32 символа каждое
 JWT_SECRET=dev_secret_key_dev_secret_key_1234567890
@@ -223,14 +223,14 @@ npm install
 npm run start:dev
 ```
 
-Ожидаемо: сервер слушает порт 5686 без ошибок валидации env.
+Ожидаемо: сервер слушает порт 5691 без ошибок валидации env.
 
 ### 3) Проверить мастер‑плейлист (п.3)
 
 В новом окне терминала:
 
 ```powershell
-$base = "http://localhost:5686"
+$base = "http://localhost:5691"
 curl.exe -s $base/hls/master.m3u8
 ```
 
@@ -359,5 +359,5 @@ PS C:\Users\maksh\development\radio.smart-guru>
 
 - Первый запрос к `/hls/:br/index.m3u8` инициирует ffmpeg; подождать 2–5 секунд перед повторным запросом.
 - Для локальных проверок проще запускать `npm run start:dev` (в текущем docker-compose порт наружу не публикуется).
-- Swagger (если включён): `http://localhost:5686/admin/api/docs`.
-- Для фронтенда можно использовать `hls.js` и URL `http://localhost:5686/hls/master.m3u8`.
+- Swagger (если включён): `http://localhost:5691/admin/api/docs`.
+- Для фронтенда можно использовать `hls.js` и URL `http://localhost:5691/hls/master.m3u8`.

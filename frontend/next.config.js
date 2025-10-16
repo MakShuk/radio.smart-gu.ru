@@ -41,12 +41,12 @@ const securityConfig = {
         "'self'",
         "blob:",
         "data:",
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5686",
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5691",
       ],
       "worker-src": ["'self'", "blob:"],
       "connect-src": [
         "'self'",
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5686",
+        process.env.NEXT_PUBLIC_API_URL || "http://localhost:5691",
         "https://api.github.com",
       ],
       "frame-ancestors": ["'none'"],
@@ -119,7 +119,7 @@ const nextConfig = {
         })(),
       }
     };
-    
+
     const cspValue = buildCSPString(cspConfig);
 
     return [

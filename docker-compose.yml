@@ -5,15 +5,15 @@ services:
       dockerfile: Dockerfile
       args:
         - NODE_ENV=production
-        - BACKEND_PORT=5690
+        - BACKEND_PORT=5691
     environment:
       - NODE_ENV=production
-      - BACKEND_PORT=5690
+      - BACKEND_PORT=5691
       - TZ=Europe/Moscow
       - COOKIE_SECURE=false
       - ALLOWED_ORIGINS=http://localhost:2997
     ports:
-      - "5690:5690"
+      - "5691:5691"
     volumes:
       - ./backend/audio:/app/audio
       - ./backend/envs:/app/envs
@@ -21,7 +21,7 @@ services:
       - app_network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5690/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5691/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -32,15 +32,15 @@ services:
       dockerfile: Dockerfile
       args:
         - NODE_ENV=production
-        - INTERNAL_API_URL=http://backend_radio:5690
-        - NEXT_PUBLIC_API_URL=http://localhost:5690
+        - INTERNAL_API_URL=http://backend_radio:5691
+        - NEXT_PUBLIC_API_URL=http://localhost:5691
     environment:
       - NODE_ENV=production
       - TZ=Europe/Moscow
-      - INTERNAL_API_URL=http://backend_radio:5690
-      - NEXT_PUBLIC_API_URL=http://localhost:5690
+      - INTERNAL_API_URL=http://backend_radio:5691
+      - NEXT_PUBLIC_API_URL=http://localhost:5691
     ports:
-      - "2997:2998"
+      - "2997:2997"
     networks:
       - app_network
     depends_on:

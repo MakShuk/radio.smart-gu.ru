@@ -19,7 +19,7 @@ export default function Home() {
   const defaultUrl = useMemo(() => {
     const explicit = process.env.NEXT_PUBLIC_STREAM_URL || "";
     if (explicit) return explicit;
-    const base = envConfig.API_BASE_URL?.replace(/\/$/, "") || "http://localhost:5686";
+    const base = envConfig.API_BASE_URL?.replace(/\/$/, "") || "http://localhost:5691";
     return `${base}/hls/master.m3u8`;
   }, []);
 
@@ -78,34 +78,34 @@ export default function Home() {
               <CardTitle className="text-base">Онлайн Радио — Плеер</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
-              
+
 
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/master.m3u8`)}
+                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5691").replace(/\/$/, "")}/hls/master.m3u8`)}
                 >
                   Автовыбор (Master)
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/64/index.m3u8`)}
+                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5691").replace(/\/$/, "")}/hls/64/index.m3u8`)}
                 >
                   64 kbps
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/128/index.m3u8`)}
+                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5691").replace(/\/$/, "")}/hls/128/index.m3u8`)}
                 >
                   128 kbps
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5686").replace(/\/$/, "")}/hls/192/index.m3u8`)}
+                  onClick={() => setStreamUrl(`${(envConfig.API_BASE_URL || "http://localhost:5691").replace(/\/$/, "")}/hls/192/index.m3u8`)}
                 >
                   192 kbps
                 </Button>

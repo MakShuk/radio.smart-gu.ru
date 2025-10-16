@@ -4,7 +4,7 @@
 
 export const envConfig = {
   // API настройки
-  API_BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5686",
+  API_BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5691",
   API_TIMEOUT: parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || "10000"),
 
   // Функциональные настройки
@@ -17,6 +17,6 @@ export const envConfig = {
   IS_DEVELOPMENT: process.env.NODE_ENV === "development",
 
   // Сетевые настройки
-  FRONTEND_PORT: parseInt(process.env.FRONTEND_PORT || "2998"),
-  BACKEND_PORT: parseInt(process.env.BACKEND_PORT || "5686"),
+  FRONTEND_PORT: parseInt(process.env.FRONTEND_PORT || "2997"),
+  BACKEND_PORT: parseInt(process.env.BACKEND_PORT || "5691"),
 };

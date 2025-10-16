@@ -3,7 +3,7 @@ FROM node:18-alpine AS builder
 WORKDIR /app
 
 # Определяем аргументы сборки для переменных окружения Next.js
-ARG NEXT_PUBLIC_API_URL=http://localhost:5686
+ARG NEXT_PUBLIC_API_URL=http://localhost:5691
 ARG NEXT_PUBLIC_ENABLE_API_LOGGING=false
 ARG NODE_ENV=production
 
@@ -31,5 +31,5 @@ COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./
 
-EXPOSE 2998
+EXPOSE 2997
 CMD ["npm", "start"]
