@@ -9,7 +9,8 @@
     "backend/node_modules": true,
     "backend/dist": true,
     "frontend/node_modules": true,
-    "frontend/.next": true
+    "frontend/.next": true,
+    ".kilocodemodes": true
   },
-  "hide-files.files": ["frontend/.next"]
+  "hide-files.files": ["frontend/.next", ".kilocodemodes"]
 }
