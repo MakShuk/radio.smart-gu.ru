@@ -22,7 +22,7 @@ if (!globalThis.crypto) {
  * Основная функция запуска приложения
  */
 async function bootstrap(): Promise<void> {
-  const port = Number(process.env.BACKEND_PORT) || 5686;
+  const port = Number(process.env.BACKEND_PORT) || 5691;
 
   const app = await NestFactory.create(AppModule);
   app.use(cookieParser());

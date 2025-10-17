@@ -8,7 +8,8 @@
     ".vscode": true,
     "backend/node_modules": true,
     "backend/dist": true,
-    "frontend/node_modules": true
+    "frontend/node_modules": true,
+    "frontend/.next": true
   },
-  "hide-files.files": []
+  "hide-files.files": ["frontend/.next"]
 }

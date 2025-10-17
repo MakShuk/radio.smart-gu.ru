@@ -11,7 +11,7 @@ export const ENV_VALUES = {
     COOKIE_SECURE: false,
     BCRYPT_SALT_ROUNDS: 12,
     ENABLE_REQUEST_LOGGING: false,
-    ALLOWED_ORIGINS: 'http://localhost:3000',
+    ALLOWED_ORIGINS: 'http://localhost:2997',
     FFMPEG_PATH: 'ffmpeg',
     HLS_OUTPUT_DIR: 'storage/hls',
     HLS_SEGMENT_DURATION: 1,
