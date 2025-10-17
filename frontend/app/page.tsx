@@ -11,22 +11,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 
 export default function Home() {
-  const { isPlaying, play, pause, volume, setVolume, muted, toggleMute, setSource, source } =
-    useAudioContext();
-
+  const { isPlaying, play, pause, volume, setVolume, muted, toggleMute, setSource, source } = useAudioContext();
   const [streamUrl, setStreamUrl] = useState<string>("");
-
   const defaultUrl = useMemo(() => {
     const explicit = process.env.NEXT_PUBLIC_STREAM_URL || "";
     if (explicit) return explicit;
     const base = envConfig.API_BASE_URL?.replace(/\/$/, "") || "http://localhost:5691";
     return `${base}/hls/master.m3u8`;
   }, []);
-
   useEffect(() => {
     if (defaultUrl) setStreamUrl(defaultUrl);
   }, [defaultUrl]);
-
   const handlePlayPause = async () => {
     if (!isPlaying) {
       if (!source) {
@@ -52,35 +47,58 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen p-6">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold">Главная страница</h1>
-          <p className="text-sm text-zinc-500 mt-2">Добро пожаловать!</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded border border-transparent">
-            <div className="p-2 text-center">
+    <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900 p-0">
+      <div className="mx-auto max-w-5xl px-4 sm:px-8 py-8">
+        {/* Hero Section */}
+        <section className="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 mb-10">
+          <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left">
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-white mb-4 drop-shadow-lg">
+              AI Радио
+            </h1>
+            <p className="text-lg sm:text-xl text-zinc-600 dark:text-zinc-300 mb-6 max-w-lg">
+              Добро пожаловать на современное онлайн радио с искусственным интеллектом! Слушайте любимую музыку в высоком качестве, где бы вы ни были.
+            </p>
+            <div className="flex flex-wrap gap-3 justify-center md:justify-start">
+              <Button
+                variant="default"
+                size="lg"
+                className="shadow-lg text-base px-8 py-3"
+                onClick={handlePlayPause}
+              >
+                {isPlaying ? "Пауза" : "Слушать радио"}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="text-base px-8 py-3"
+                onClick={() => window.open('https://t.me/ai_radio', '_blank')}
+              >
+                Telegram
+              </Button>
+            </div>
+          </div>
+          <div className="flex-1 flex justify-center md:justify-end">
+            <div className="rounded-2xl shadow-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2 w-full max-w-xs sm:max-w-sm md:max-w-md">
               <Image
                 src="/full-logo.png"
                 alt="AI Radio Logo"
-                width={800}
-                height={800}
-                style={{ width: "100%", height: "auto" }}
+                width={400}
+                height={400}
+                className="w-full h-auto object-contain"
                 priority
               />
             </div>
           </div>
+        </section>
 
-          <Card>
-            <CardHeader className="p-4">
-              <CardTitle className="text-base">Онлайн Радио — Плеер</CardTitle>
+        {/* Player Section */}
+        <section className="w-full flex flex-col items-center">
+          <Card className="w-full max-w-2xl shadow-lg">
+            <CardHeader className="p-6 pb-2">
+              <CardTitle className="text-xl font-bold">Онлайн Радио — Плеер</CardTitle>
             </CardHeader>
-            <CardContent className="p-4 space-y-4">
-
-
-              <div className="flex flex-wrap gap-2">
+            <CardContent className="p-6 pt-2 space-y-6">
+              <div className="flex flex-wrap gap-2 justify-center">
                 <Button
                   variant="outline"
                   size="sm"
@@ -111,17 +129,17 @@ export default function Home() {
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" onClick={handlePlayPause}>
+              <div className="flex flex-wrap items-center gap-4 justify-center">
+                <Button variant="default" size="lg" onClick={handlePlayPause}>
                   {isPlaying ? "Пауза" : "Играть"}
                 </Button>
-                <Button variant="outline" onClick={toggleMute} disabled={!source}>
+                <Button variant="outline" size="lg" onClick={toggleMute} disabled={!source}>
                   {muted ? "Включить звук" : "Без звука"}
                 </Button>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex-1 min-w-40">
+              <div className="flex items-center gap-4 justify-center">
+                <div className="flex-1 min-w-40 max-w-xs">
                   <Label htmlFor="volume" className="sr-only">Громкость</Label>
                   <Slider
                     id="volume"
@@ -133,10 +151,10 @@ export default function Home() {
                     disabled={!source}
                   />
                 </div>
-                <span className="w-9 text-right text-sm">{Math.round(volume * 100)}%</span>
+                <span className="w-12 text-right text-base font-semibold">{Math.round(volume * 100)}%</span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-3 justify-center">
                 <Badge variant={isPlaying ? "default" : "outline"}>
                   {isPlaying ? "Идёт воспроизведение" : "Остановлено"}
                 </Badge>
@@ -146,7 +164,7 @@ export default function Home() {
               </div>
             </CardContent>
           </Card>
-        </div>
+        </section>
       </div>
     </main>
   );
