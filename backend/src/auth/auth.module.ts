@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule, JwtService } from '@nestjs/jwt';
+import type { StringValue } from 'ms';
 import { AuthGuard } from 'guards/auth.guard';
 
 import { AuthController } from './auth.controller';
@@ -20,7 +21,9 @@ import { UsersModule } from '../users/users.module';
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRATION_TIME'),
+          // @nestjs/jwt v11 типирует expiresIn как StringValue (branded-тип из ms);
+          // значения env валидируются Joi-схемой как корректные duration-строки.
+          expiresIn: configService.get<string>('JWT_EXPIRATION_TIME') as StringValue,
         },
       }),
       inject: [ConfigService],
@@ -46,7 +49,9 @@ import { UsersModule } from '../users/users.module';
         return new JwtService({
           secret: configService.get<string>('JWT_REFRESH_SECRET'),
           signOptions: {
-            expiresIn: configService.get<string>('JWT_REFRESH_EXPIRATION_TIME'),
+            expiresIn: configService.get<string>(
+              'JWT_REFRESH_EXPIRATION_TIME',
+            ) as StringValue,
           },
         });
       },
