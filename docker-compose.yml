@@ -1,4 +1,22 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=radio
+      - POSTGRES_PASSWORD=radio
+      - POSTGRES_DB=radio_smart_guru
+      - TZ=Europe/Moscow
+    volumes:
+      - radio_pgdata:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radio -d radio_smart_guru"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend_radio:
     build:
       context: ./backend
@@ -12,6 +30,8 @@ services:
       - TZ=Europe/Moscow
       - COOKIE_SECURE=false
       - ALLOWED_ORIGINS=http://localhost:2997
+      # Перекрываем DATABASE_URL из envs/.env.production — указываем на локальную Postgres в compose
+      - DATABASE_URL=postgresql://radio:radio@db:5432/radio_smart_guru?schema=public
     ports:
       - "5691:5691"
     volumes:
@@ -19,9 +39,12 @@ services:
       - ./backend/envs:/app/envs
     networks:
       - app_network
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5691/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5691/api/playlist', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -52,3 +75,7 @@ networks:
   app_network:
     driver: bridge
     name: radio_smart_guru_network
+
+volumes:
+  radio_pgdata:
+    name: radio_smart_guru_pgdata

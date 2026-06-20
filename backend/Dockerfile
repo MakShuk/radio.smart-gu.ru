@@ -17,8 +17,9 @@ ENV ENABLE_REQUEST_LOGGING=$ENABLE_REQUEST_LOGGING
 # Копируем файлы зависимостей
 COPY package*.json ./
 
-# Устанавливаем зависимости
-RUN npm ci
+# Устанавливаем зависимости (включая dev-зависимости для nest build;
+# NODE_ENV=production иначе заставил бы npm пропустить devDependencies)
+RUN NODE_ENV=development npm ci
 
 # Копируем исходный код
 COPY . .
@@ -82,16 +83,9 @@ RUN DATABASE_URL=$(grep DATABASE_URL envs/.env.production | cut -d '=' -f2- | tr
 # Генерируем Prisma Client в продакшн-среде
 RUN npx prisma generate
 
-# Создаем директорию для базы данных и выполняем миграции с принудительным сбросом
-# Устанавливаем переменные окружения напрямую и выполняем миграции
-RUN DATABASE_URL=$(grep DATABASE_URL envs/.env.production | cut -d '=' -f2- | tr -d '"') && \
-    export DATABASE_URL && \
-    echo "DATABASE_URL установлена: $DATABASE_URL" && \
-    mkdir -p ./prisma && \
-    npx prisma migrate deploy
-
 # Открываем порт
 EXPOSE $BACKEND_PORT
 
-# Запускаем приложение
-CMD ["npm", "run", "start:prod"]
+# Миграции выполняются при старте контейнера (БД должна быть доступна в runtime),
+# затем запускается приложение. DATABASE_URL берётся из переменных окружения (compose).
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]

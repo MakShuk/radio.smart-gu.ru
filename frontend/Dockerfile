@@ -14,7 +14,9 @@ ENV NODE_ENV=$NODE_ENV
 
 # Копируем package.json и устанавливаем зависимости
 COPY package.json package-lock.json .npmrc* ./
-RUN npm ci
+# Включаем dev-зависимости: Next.js читает пути (paths) из tsconfig.json
+# только при установленном пакете typescript (devDependency); иначе @/* не резолвится.
+RUN NODE_ENV=development npm ci
 
 # Копируем исходный код и собираем приложение
 COPY . .
