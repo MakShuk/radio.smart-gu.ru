@@ -17,6 +17,30 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Одноразовый сервис миграций: прогоняет prisma migrate deploy и завершается.
+  # backend_radio зависит от него через service_completed_successfully, поэтому бэкенд
+  # не стартует (и не уходит в restart-loop) до успешного применения миграций.
+  # Упавшая миграция блокирует подъём бэкенда явно — это видно в `docker compose ps`,
+  # а не прячется в crash-looping healthcheck.
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        - NODE_ENV=production
+        - BACKEND_PORT=5691
+    command: ["sh", "-c", "npx prisma migrate deploy"]
+    environment:
+      - TZ=Europe/Moscow
+      # Тот же DATABASE_URL, что и у backend_radio — на локальную Postgres в compose
+      - DATABASE_URL=postgresql://radio:radio@db:5432/radio_smart_guru?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: "no"
+
   backend_radio:
     build:
       context: ./backend
@@ -32,6 +56,14 @@ services:
       - ALLOWED_ORIGINS=http://localhost:2997
       # Перекрываем DATABASE_URL из envs/.env.production — указываем на локальную Postgres в compose
       - DATABASE_URL=postgresql://radio:radio@db:5432/radio_smart_guru?schema=public
+    # Секреты (JWT_SECRET и т.д.) грузим из env-файла как настоящие переменные окружения,
+    # чтобы ConfigModule (Joi требует JWT_SECRET/JWT_REFRESH_SECRET) получал их надёжно.
+    # env_file указывается явно: если файл отсутствует на хосте — compose упадёт с понятной
+    # ошибкой при `up`, а не уйдёт в молчаливый crash-loop. environment выше имеет приоритет
+    # над env_file, поэтому DATABASE_URL из compose не затрётся значением из файла.
+    env_file:
+      - path: ./backend/envs/.env.production
+        required: true
     ports:
       - "5691:5691"
     volumes:
@@ -42,12 +74,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:5691/api/playlist', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
       interval: 30s
       timeout: 10s
       retries: 3
+      # Миграции уже применены сервисом `migrate` до старта бэкенда; теперь до app.listen
+      # main.ts поднимает ffmpeg-трансляцию и только потом слушает порт — даём грейс, чтобы
+      # healthcheck не пометил контейнер unhealthy и не заблокировал зависимый
+      # frontend_radio (depends_on: service_healthy).
+      start_period: 90s
 
   frontend_radio:
     build:
@@ -55,7 +94,6 @@ services:
       dockerfile: Dockerfile
       args:
         - NODE_ENV=production
-        - INTERNAL_API_URL=http://backend_radio:5691
         - NEXT_PUBLIC_API_URL=http://localhost:5691
     environment:
       - NODE_ENV=production

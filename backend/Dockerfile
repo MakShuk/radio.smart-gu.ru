@@ -7,7 +7,6 @@ WORKDIR /app
 ARG NODE_ENV=production
 ARG BACKEND_PORT=5691
 ARG ENABLE_REQUEST_LOGGING=false
-ARG DATABASE_URL
 
 # Устанавливаем переменные окружения на этапе сборки
 ENV NODE_ENV=$NODE_ENV
@@ -21,15 +20,10 @@ COPY package*.json ./
 # NODE_ENV=production иначе заставил бы npm пропустить devDependencies)
 RUN NODE_ENV=development npm ci
 
-# Копируем исходный код
+# Копируем исходный код (envs/ исключён через .dockerignore — секреты не попадают в контекст сборки)
 COPY . .
 
-# Загружаем переменные окружения из файла envs/.env.production для этапа сборки
-RUN DATABASE_URL=$(grep DATABASE_URL envs/.env.production | cut -d '=' -f2- | tr -d '"') && \
-    export DATABASE_URL && \
-    echo "DATABASE_URL для сборки: $DATABASE_URL"
-
-# Генерируем Prisma клиент
+# Генерируем Prisma клиент (generate не требует DATABASE_URL — читает только схему)
 RUN npx prisma generate
 
 # Собираем приложение
@@ -44,7 +38,6 @@ WORKDIR /app
 ARG NODE_ENV=production
 ARG BACKEND_PORT=5691
 ARG ENABLE_REQUEST_LOGGING=false
-ARG DATABASE_URL
 
 # Устанавливаем переменные окружения для runtime
 ENV NODE_ENV=$NODE_ENV
@@ -55,8 +48,12 @@ ENV ENABLE_REQUEST_LOGGING=$ENABLE_REQUEST_LOGGING
 # Копируем файлы зависимостей
 COPY package*.json ./
 
-# Устанавливаем только production зависимости и ffmpeg
-RUN apk add --no-cache ffmpeg && npm ci --only=production
+# Устанавливаем только production зависимости, ffmpeg и prisma CLI
+# (prisma CLI нужен для `npx prisma migrate deploy` в runtime; это devDependency,
+# поэтому ставим явно, иначе npx пытается тащить его из сети при каждом старте).
+# Версия пиннингуется точно в 6.6.0 — должна совпадать с @prisma/client и сгенерированным
+# в builder клиентом (node_modules/.prisma), иначе migrate deploy и query engine разойдутся.
+RUN apk add --no-cache ffmpeg && npm ci --only=production && npm install --no-save prisma@6.6.0
 
 # Копируем собранное приложение из этапа сборки
 COPY --from=builder /app/dist ./dist
@@ -65,27 +62,12 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
-# Копируем env файлы если они существуют
-COPY envs/ ./envs/
-
-# Загружаем переменные окружения из файла envs/.env.production
-RUN DATABASE_URL=$(grep DATABASE_URL envs/.env.production | cut -d '=' -f2- | tr -d '"') && \
-    export DATABASE_URL && \
-    JWT_SECRET=$(grep JWT_SECRET envs/.env.production | cut -d '=' -f2-) && \
-    export JWT_SECRET && \
-    S3_ENDPOINT=$(grep S3_ENDPOINT envs/.env.production | cut -d '=' -f2- | tr -d '"') && \
-    export S3_ENDPOINT && \
-    echo "Переменные окружения загружены:" && \
-    echo "DATABASE_URL = $DATABASE_URL" && \
-    echo "JWT_SECRET = ${JWT_SECRET:0:10}..." && \
-    echo "S3_ENDPOINT = $S3_ENDPOINT"
-
-# Генерируем Prisma Client в продакшн-среде
-RUN npx prisma generate
-
 # Открываем порт
 EXPOSE $BACKEND_PORT
 
-# Миграции выполняются при старте контейнера (БД должна быть доступна в runtime),
-# затем запускается приложение. DATABASE_URL берётся из переменных окружения (compose).
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main"]
+# Миграции выполняются отдельным одноразовым сервисом `migrate` в compose (зависимость
+# service_completed_successfully), поэтому здесь только запуск приложения.
+# DATABASE_URL берётся из compose, остальные секреты (JWT_SECRET и т.д.) — из env_file
+# (envs/.env.production) в compose; сам файл в образ не попадает (исключён через .dockerignore),
+# а volume-mount позволяет @nestjs/config читать его напрямую с подстановкой ${VAR}.
+CMD ["node", "dist/main"]

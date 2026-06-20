@@ -3,5 +3,7 @@ dist
 .git
 .gitignore
 audio
+envs
 *.log
 .env
+.env.*
